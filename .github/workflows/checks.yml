@@ -1,0 +1,26 @@
+name: Sprawdzenie aplikacji
+
+on:
+  pull_request:
+  push:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: corepack pnpm install --frozen-lockfile
+      - run: corepack pnpm typecheck
+      - run: corepack pnpm test
+      - run: corepack pnpm exec playwright install --with-deps chromium
+      - run: corepack pnpm test:e2e
+      - run: corepack pnpm test:e2e
+        env:
+          ZNAK_AUTORA_TEST_MODE: demo
+      - run: corepack pnpm test:e2e
+        env:
+          ZNAK_AUTORA_TEST_MODE: outage
+      - run: corepack pnpm build

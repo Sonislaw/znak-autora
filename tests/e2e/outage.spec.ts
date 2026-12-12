@@ -1,0 +1,43 @@
+import { expect, test } from '@playwright/test'
+import copy from '../../shared/teksty-pl.json' with { type: 'json' }
+
+test('awaria pozostawia dostępny podgląd i pokazuje lokalne komunikaty usług', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText(copy.availability.issueOffline)).toBeVisible()
+  await expect(page.getByText(copy.availability.demoNotice)).toHaveCount(0)
+  await expect(page.getByRole('link', { name: copy.home.exampleLink })).toHaveCount(0)
+  await page.goto('/moje-deklaracje')
+  await expect(page.getByText(copy.account.offline)).toBeVisible()
+  await expect(page.getByLabel(copy.account.email)).toHaveCount(0)
+
+  await page.goto('/utworz')
+  await expect(page.getByText(copy.availability.issueOffline)).toBeVisible()
+  await expect(page.getByRole('button', { name: copy.extra.fill })).toHaveCount(0)
+  await page.getByLabel(copy.work.name).fill('Studio Kredka')
+  await page.getByLabel(copy.work.title).fill('Spacer o świcie')
+  await page.getByLabel(copy.work.kind).selectOption('Fotografia')
+  await page.getByLabel(copy.work.version).fill('kadr I')
+  await page.getByLabel(copy.work.all, { exact: true }).check()
+  await page.getByRole('button', { name: copy.work.continue }).click()
+  await page.getByRole('group', { name: copy.process.known }).getByLabel('Tak', { exact: true }).check()
+  await page.getByRole('group', { name: copy.process.use }).getByLabel('Nie', { exact: true }).check()
+  await page.getByRole('button', { name: copy.process.preview }).click()
+  await expect(page.getByRole('heading', { name: copy.statement.previewTitle })).toBeVisible()
+  await expect(page.getByRole('img', { name: /Podgląd bez kodu QR/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: copy.statement.publish })).toHaveCount(0)
+  await expect(page.getByRole('checkbox')).toHaveCount(0)
+})
+
+test('rejestr odróżnia chwilowy błąd od pustej listy po ponowieniu', async ({ page }) => {
+  await page.goto('/rejestr')
+  await expect(page.locator('#tresc').getByRole('alert')).toHaveText(copy.availability.registryOffline)
+  await expect(page.getByText(copy.registry.empty)).toHaveCount(0)
+  await expect(page.getByText(copy.registry.demo)).toHaveCount(0)
+  await page.route(/\/api\/rejestr\?/, route => route.fulfill({ json: { entries: [], total: 0, pageSize: 12, demo: false } }))
+  await page.getByRole('button', { name: copy.availability.retry }).click()
+  await expect(page.getByText(copy.registry.empty)).toBeVisible()
+  const response = await page.goto('/d/ZA-2026-0001')
+  expect(response?.status()).toBe(503)
+  await expect(page.getByText(copy.entry.unavailable)).toBeVisible()
+  await expect(page.getByRole('link', { name: copy.entry.back })).toHaveAttribute('href', '/rejestr')
+})
