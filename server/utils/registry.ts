@@ -1,5 +1,6 @@
 import type { H3Event } from 'h3'
 import type { Declaration, DeclarationStatus } from '#shared/deklaracje'
+import { publicScopeSchema } from '#shared/formularz'
 import type { TaskId, Work } from '#shared/zasady'
 
 export interface DeclarationRow {
@@ -19,9 +20,10 @@ export interface DeclarationRow {
   issued_at: string
   status: DeclarationStatus
   is_demo: boolean
+  scope_snapshot?: unknown
 }
 
-export const registryColumns = 'number, creator_name, title, kind, work_version, extent, scope, excluded, tasks, signature, statement, confirmation, rules_version, issued_at, status, is_demo'
+export const registryColumns = 'number, creator_name, title, kind, work_version, extent, scope, excluded, tasks, signature, statement, confirmation, rules_version, issued_at, status, is_demo, scope_snapshot'
 
 export function declarationFromRpc(value: DeclarationRow | DeclarationRow[] | null) {
   const row = Array.isArray(value) ? value[0] : value
@@ -51,6 +53,10 @@ export function declarationUrl(event: H3Event, number: string) {
 }
 
 export function publicDeclaration(event: H3Event, row: DeclarationRow, replacement: string | null = null): Declaration {
+  const snapshot = row.scope_snapshot == null ? undefined : publicScopeSchema.safeParse(row.scope_snapshot)
+  if (snapshot && !snapshot.success) {
+    throw createError({ statusCode: 502, message: 'Rejestr nie zwrócił pełnego zakresu deklaracji. Spróbuj ponownie.' })
+  }
   return {
     name: row.creator_name,
     title: row.title,
@@ -69,6 +75,7 @@ export function publicDeclaration(event: H3Event, row: DeclarationRow, replaceme
     status: row.status,
     replacement,
     demo: row.is_demo,
+    ...(snapshot ? { snapshot: snapshot.data } : {}),
     url: new URL(`/d/${row.number}`, row.is_demo ? getRequestURL(event).origin : publicOrigin).href,
   }
 }

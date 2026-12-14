@@ -13,10 +13,10 @@ const work = {
   extent: 'part', scope: 'fotografie', exclude: 'okładka',
 }
 
-async function publish(attempt = randomUUID(), replaces: string | null = null, fingerprint = 'a'.repeat(64), actor = owner) {
+async function publish(attempt = randomUUID(), replaces: string | null = null, fingerprint = 'a'.repeat(64), actor = owner, input: object = work) {
   const { rows } = await db.query<{ number: string, status: string }>(
     'select number,status from public.publish_declaration($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)',
-    [actor, attempt, fingerprint, work, ['noise'], 'AI tylko do redukcji szumu', 'Treść oświadczenia',
+    [actor, attempt, fingerprint, input, ['noise'], 'AI tylko do redukcji szumu', 'Treść oświadczenia',
       'Potwierdzenie', '0.1', 'lucja wydma ujecia z lasu', true, replaces],
   )
   return rows[0]!
@@ -24,7 +24,7 @@ async function publish(attempt = randomUUID(), replaces: string | null = null, f
 
 async function snapshot(number: string) {
   const { rows } = await db.query<{
-    data: { entry: { status: string }, replacement: string | null, events: { status: string }[] }
+    data: { entry: { status: string, scope: string, excluded: string, scope_snapshot: unknown }, replacement: string | null, events: { status: string }[] }
   }>('select public.declaration_snapshot($1,true) as data', [number])
   return rows[0]!.data
 }
@@ -87,6 +87,35 @@ describe('Migracje Supabase', () => {
     } finally {
       await db.exec('reset role')
     }
+  })
+
+  it('migruje zakres bez utraty starszych opisów i utrwala pełny obraz nowych części', async () => {
+    const original = await publish()
+    const qualifier = 'Żółte łódki, świt – ' + 'Ł'.repeat(59)
+    const outside = { id: 'cover', label: 'okładka', qualifier }
+    const inside = { id: 'image', label: 'zdjęcie główne', qualifier }
+    const details = {
+      schemaVersion: 2, profileVersion: '1.0', included: [inside], excluded: [outside],
+      processes: [{ parts: ['image'], signature: 'AI tylko do redukcji szumu', tasks: ['noise'] }], details: [],
+    }
+    const next = {
+      ...work, scope: `${inside.label} (${qualifier})`, exclude: `${outside.label} (${qualifier})`, snapshot: details,
+    }
+    const attempt = randomUUID()
+    const corrected = await publish(attempt, original.number, 'b'.repeat(64), owner, next)
+    expect(await publish(attempt, original.number, 'b'.repeat(64), owner, next)).toEqual(corrected)
+    expect(await snapshot(original.number)).toMatchObject({
+      entry: { status: 'superseded', scope: work.scope, excluded: work.exclude, scope_snapshot: null }, replacement: corrected.number,
+    })
+    expect(await snapshot(corrected.number)).toMatchObject({
+      entry: { scope: next.scope, excluded: next.exclude, scope_snapshot: details },
+    })
+    await expect(publish(randomUUID(), null, 'a'.repeat(64), owner, { ...work, scope: next.scope }))
+      .rejects.toThrow('declarations_scope_snapshot_check')
+    await expect(db.query('update public.declarations set scope_snapshot = null where number = $1', [corrected.number]))
+      .rejects.toThrow('immutable_scope_snapshot')
+    await db.query('select * from public.withdraw_declaration($1,$2,$3,true)', [corrected.number, owner, 'Korekta zakresu.'])
+    expect(await snapshot(corrected.number)).toMatchObject({ entry: { status: 'withdrawn', scope_snapshot: details } })
   })
 
   it('przechodzi zgłoszenie, wyjaśnienie, wycofanie i niezależne odwołanie', async () => {

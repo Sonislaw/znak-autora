@@ -35,7 +35,10 @@ export default defineNuxtConfig({
         name: 'description',
         content: 'Pokaż, jak powstała Twoja praca. Określ zakres deklaracji i opisz, czy korzystasz z AI.',
       }],
-      link: [{ rel: 'icon', href: '/znak-autora.svg', type: 'image/svg+xml' }],
+      link: [
+        { rel: 'icon', href: '/znak-autora.svg?v=2', type: 'image/svg+xml', sizes: 'any' },
+        { rel: 'icon', href: '/znak-autora-bialy.svg', type: 'image/svg+xml', sizes: 'any', media: '(prefers-color-scheme: dark)' },
+      ],
     },
   },
   typescript: { strict: true },

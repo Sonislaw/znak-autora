@@ -13,7 +13,7 @@ export default defineEventHandler((event) => {
   if (contentType !== 'application/json') {
     throw createError({ statusCode: 415, message: 'Formularz wymaga danych JSON.' })
   }
-  if (Number(getRequestHeader(event, 'content-length')) > 16_384) {
+  if (Number(getRequestHeader(event, 'content-length')) > bodyLimit(event)) {
     throw createError({ statusCode: 413, message: 'Dane formularza są za długie.' })
   }
 })

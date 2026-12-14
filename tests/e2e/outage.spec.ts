@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import copy from '../../shared/teksty-pl.json' with { type: 'json' }
+import { button, chooseProfile, fillWork, noAI, wizard } from '../support/wizard'
 
 test('awaria pozostawia dostępny podgląd i pokazuje lokalne komunikaty usług', async ({ page }) => {
   await page.goto('/')
@@ -13,16 +14,12 @@ test('awaria pozostawia dostępny podgląd i pokazuje lokalne komunikaty usług'
   await page.goto('/utworz')
   await expect(page.getByText(copy.availability.issueOffline)).toBeVisible()
   await expect(page.getByRole('button', { name: copy.extra.fill })).toHaveCount(0)
-  await page.getByLabel(copy.work.name).fill('Studio Kredka')
-  await page.getByLabel(copy.work.title).fill('Spacer o świcie')
-  await page.getByLabel(copy.work.kind).selectOption('Fotografia')
-  await page.getByLabel(copy.work.version).fill('kadr I')
-  await page.getByLabel(copy.work.all, { exact: true }).check()
-  await page.getByRole('button', { name: copy.work.continue }).click()
-  await page.getByRole('group', { name: copy.process.known }).getByLabel('Tak', { exact: true }).check()
-  await page.getByRole('group', { name: copy.process.use }).getByLabel('Nie', { exact: true }).check()
+  await chooseProfile(page, 'photo')
+  await fillWork(page, 'photo', 'Spacer o świcie', 'kadr I', 'Studio Kredka')
+  await button(page, wizard.nextWhole).click()
+  await noAI(page)
   await page.getByRole('button', { name: copy.process.preview }).click()
-  await expect(page.getByRole('heading', { name: copy.statement.previewTitle })).toBeVisible()
+  await expect(page.getByRole('heading', { name: wizard.preview })).toBeVisible()
   await expect(page.getByRole('img', { name: /Podgląd bez kodu QR/ })).toBeVisible()
   await expect(page.getByRole('button', { name: copy.statement.publish })).toHaveCount(0)
   await expect(page.getByRole('checkbox')).toHaveCount(0)

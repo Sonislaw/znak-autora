@@ -1,6 +1,7 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { archivedFilm } from './archived-film.ts'
 import { makeTestDatabase } from './postgres.ts'
 
 const db = await makeTestDatabase()
@@ -14,6 +15,15 @@ for (const email of ['tworca@example.test', 'drugi@example.test', 'moderator@exa
   if (email === 'moderator@example.test' || email === 'recenzent@example.test') {
     await db.query('insert into public.moderators (user_id) values ($1)', [id])
   }
+}
+
+for (const project of ['chromium', 'mobile']) {
+  const { work, attempt } = archivedFilm(project)
+  const fingerprint = createHash('sha256').update(JSON.stringify(['0.1', work, [], null, false])).digest('hex')
+  await db.query('select public.publish_declaration($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)', [
+    users.get('tworca@example.test')!.id, attempt, fingerprint, work, [], 'Bez użycia AI',
+    'Oświadczenie archiwalne.', 'Potwierdzenie twórcy.', '0.1', work.title.toLowerCase(), false, null,
+  ])
 }
 
 const rpcs = {
@@ -84,7 +94,7 @@ async function respond(request: IncomingMessage, response: ServerResponse) {
   }
   if (path === '/rest/v1/declarations') {
     const rows = (await db.query<Record<string, unknown>>('select * from public.declarations order by issued_at desc, id desc')).rows
-    const filters = ['owner_id', 'kind', 'signature', 'is_demo', 'search_text']
+    const filters = ['owner_id', 'kind', 'signature', 'is_demo', 'search_text', 'number', 'attempt', 'fingerprint']
     const filtered = rows.filter(row => filters.every((column) => {
       const filter = url.searchParams.get(column)
       if (!filter) return true

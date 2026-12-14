@@ -14,28 +14,35 @@ export function parseInput<T>(schema: z.ZodType<T>, value: unknown): T {
   return parsed.data
 }
 
-export async function readInput<T>(event: H3Event, schema: z.ZodType<T>) {
+export function bodyLimit(event: H3Event) {
+  return /^\/api\/deklaracje\/?$/u.test(getRequestURL(event).pathname) ? 32_768 : 16_384
+}
+
+export async function readJson(event: H3Event) {
   const reader = getRequestWebStream(event)?.getReader()
   const decoder = new TextDecoder()
+  const limit = bodyLimit(event)
   let bytes = 0
   let raw = ''
   while (reader) {
     const chunk = await reader.read()
     if (chunk.done) break
     bytes += chunk.value.byteLength
-    if (bytes > 16_384) {
+    if (bytes > limit) {
       await reader.cancel()
       throw createError({ statusCode: 413, message: 'Dane formularza są za długie.' })
     }
     raw += decoder.decode(chunk.value, { stream: true })
   }
-  let body: unknown
   try {
-    body = JSON.parse(raw + decoder.decode())
+    return JSON.parse(raw + decoder.decode()) as unknown
   } catch {
     throw createError({ statusCode: 400, message: 'Sprawdź format danych formularza.' })
   }
-  return parseInput(schema, body)
+}
+
+export async function readInput<T>(event: H3Event, schema: z.ZodType<T>) {
+  return parseInput(schema, await readJson(event))
 }
 
 export function readNumber(event: H3Event) {

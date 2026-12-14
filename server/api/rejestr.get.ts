@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { demoDeclarations } from '#shared/przyklady'
+import { normalizeRegistrySearch, numberSchema } from '#shared/deklaracje'
+import { demoRegistryDeclarations } from '#shared/przyklady'
 import { normalizeSearch, scopeText, workKinds } from '#shared/zasady'
 import type { DeclarationRow } from '../utils/registry'
 
@@ -14,18 +15,18 @@ const pageSize = 12
 
 export default defineEventHandler(async (event) => {
   const input = parseInput(querySchema, getQuery(event))
-  const search = normalizeSearch(input.q)
-  const term = search.replace(/^za[ -]*(\d{4})[ -]*(\d{4,15})$/, 'za-$1-$2')
+  const term = normalizeRegistrySearch(input.q)
+  const number = numberSchema.safeParse(term.toUpperCase()).data
   const start = (input.page - 1) * pageSize
   const isDemo = !registryIsLive(event)
   if (isDemo && !databaseEnabled(event)) {
-    const results = demoDeclarations.filter((entry) => {
+    const results = demoRegistryDeclarations.filter((entry) => {
       const searchable = normalizeSearch([
         entry.name, entry.title, entry.kind, entry.version, scopeText(entry), entry.signature, entry.number,
       ].join(' '))
       return (!input.kind || entry.kind === input.kind)
         && (!input.ai || input.ai === (entry.tasks.length ? 'help' : 'none'))
-        && searchable.includes(term)
+        && (number ? entry.number === number : searchable.includes(term))
     })
     const entries = results.slice(start, start + pageSize)
       .map(entry => ({ ...entry, url: declarationUrl(event, entry.number) }))
@@ -39,7 +40,9 @@ export default defineEventHandler(async (event) => {
   if (input.kind) query = query.eq('kind', input.kind)
   if (input.ai === 'none') query = query.eq('signature', 'Bez użycia AI')
   if (input.ai === 'help') query = query.neq('signature', 'Bez użycia AI')
-  if (term) {
+  if (number) {
+    query = query.eq('number', number)
+  } else if (term) {
     const literal = term.replace(/[\\%_*]/g, '\\$&')
     query = query.like('search_text', `%${literal}%`)
   }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { normalizeRegistrySearch } from '../../shared/deklaracje'
 import copy from '../../shared/teksty-pl.json' with { type: 'json' }
-import { emptyAnswers, evaluateProcess, normalizeSearch, signature, statement, taskIds, workSchema } from '../../shared/zasady'
+import { emptyAnswers, evaluateProcess, normalizeSearch, possibleRepeatedPart, signature, statement, taskIds, workSchema } from '../../shared/zasady'
 import type { Answers } from '../../shared/zasady'
 
 const technical: Answers = { known: 'yes', use: 'yes', creative: 'no', tasks: ['noise'], effect: 'yes' }
@@ -55,6 +56,41 @@ describe('Praca i zakres', () => {
     expect(normalizeSearch(' ŁÓDŹ i Źródła ')).toBe('lodz i zrodla')
   })
 
+  it('wykrywa część powtórzoną w listach rozdzielonych przecinkiem, średnikiem lub końcem wiersza', () => {
+    for (const [scope, exclude, repeated] of [
+      ['tekst główny', 'tekst główny, ilustracje i okładka', 'tekst główny'],
+      ['tekst główny, zdjęcia', 'ZDJĘCIA, okładka', 'zdjęcia'],
+      ['tekst główny; Zdjęcia z pleneru', 'okładka\r\nzdjęcia   Z pleneru', 'Zdjęcia z pleneru'],
+    ]) {
+      const result = workSchema.safeParse({ ...valid, scope, exclude })
+      expect(result.error?.issues).toMatchObject([{
+        path: ['exclude'], message: `„${repeated}” pojawia się w obu polach. Zdecyduj, czy ta część należy do deklaracji.`,
+      }])
+    }
+  })
+
+  it('porównuje pełne elementy zakresu i pomija ukryte pola przy całej pracy', () => {
+    expect(workSchema.parse({ ...valid, scope: 'tekst rozdziału 1', exclude: 'tekst rozdziału 10, okładka' }))
+      .toMatchObject({ scope: 'tekst rozdziału 1', exclude: 'tekst rozdziału 10, okładka' })
+    expect(workSchema.parse({ ...valid, scope: 'ilustracje i okładka', exclude: 'okładka' }).scope)
+      .toBe('ilustracje i okładka')
+    expect(workSchema.parse({ ...valid, extent: 'all', scope: 'x'.repeat(100), exclude: valid.scope }))
+      .toMatchObject({ scope: '', exclude: '' })
+  })
+
+  it('wskazuje pełne elementy przy samodzielnym spójniku, zachowując decyzję twórcy', () => {
+    expect(possibleRepeatedPart({ scope: 'OKŁADKA', exclude: 'ilustracje  i  okładka' })).toBe('OKŁADKA')
+    expect(possibleRepeatedPart({ scope: 'Zdjęcia ORAZ Wstęp', exclude: 'rysunki; wstęp' })).toBe('wstęp')
+    expect(possibleRepeatedPart({ scope: 'okładka', exclude: 'ilustracje i okładka, okładka' })).toBeUndefined()
+    expect(possibleRepeatedPart({ scope: 'Światło i cień', exclude: 'wstęp, ilustracje' })).toBeUndefined()
+    expect(possibleRepeatedPart({ scope: 'tekst rozdziału 1', exclude: 'tekst rozdziału 10 oraz okładka' })).toBeUndefined()
+    expect(possibleRepeatedPart({ scope: 'reguły', exclude: 'Wstęp orazik reguły' })).toBeUndefined()
+    expect(workSchema.parse({ ...valid, scope: 'Światło i cień', exclude: 'wstęp, ilustracje' }).scope)
+      .toBe('Światło i cień')
+    expect(workSchema.safeParse({ ...valid, scope: 'okładka', exclude: 'ilustracje i okładka' }).success).toBe(true)
+    expect(workSchema.safeParse({ ...valid, exclude: ', , ,' }).success).toBe(false)
+  })
+
   it('pokazuje błędy zakresu razem z błędami innych pól', () => {
     const invalid = workSchema.safeParse({ ...valid, kind: '', version: '', scope: '', exclude: '' })
     expect(invalid.success).toBe(false)
@@ -72,5 +108,20 @@ describe('Praca i zakres', () => {
     expect(statement(work, taskIds)).toBe(
       'Według mojej wiedzy przy tworzeniu wskazanej części AI użyto wyłącznie do poprawy literówek, korekty interpunkcji, redukcji szumu, zaznaczenia obszaru do ręcznej edycji, wyszukania źródeł, porządkowania plików, zapisu dyktowanej wypowiedzi i transkrypcji. Efekt każdej czynności został sprawdzony.',
     )
+  })
+})
+
+describe('Wyszukiwanie w rejestrze', () => {
+  it('ujednolica pełne numery z zachowaniem zer wiodących', () => {
+    for (const number of [
+      'ZA-2026-0001', 'ZA20260001', 'ZA 2026 0001',
+      'ZA\u20112026\u20110001', 'ZA\u20102026\u20100001', 'ZA\u20132026\u20130001',
+    ]) expect(normalizeRegistrySearch(number)).toBe('za-2026-0001')
+  })
+
+  it('pozostawia łączniki w nazwach i niepełnych numerach', () => {
+    expect(normalizeRegistrySearch('Kowalska-Nowak')).toBe('kowalska-nowak')
+    expect(normalizeRegistrySearch('Głosy–miasta')).toBe('glosy–miasta')
+    expect(normalizeRegistrySearch('ZA\u20112026')).toBe('za\u20112026')
   })
 })

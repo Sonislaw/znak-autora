@@ -1,0 +1,2203 @@
+{
+  "version": "personalizacja-1.1",
+  "rulesVersion": "0.1",
+  "taskCatalog": {
+    "typos": "Poprawa literówek",
+    "punctuation": "Korekta interpunkcji",
+    "noise": "Redukcja szumu",
+    "mask": "Zaznaczenie obszaru do ręcznej edycji",
+    "search": "Wyszukanie źródeł",
+    "organize": "Porządkowanie plików według moich kryteriów",
+    "dictate": "Wierny zapis dyktowanej wypowiedzi",
+    "transcribe": "Transkrypcja nagrania"
+  },
+  "media": {
+    "text": {
+      "label": "Tekst",
+      "first": [
+        "typos",
+        "punctuation",
+        "search",
+        "dictate"
+      ],
+      "hint": "Porównaj tekst przed korektą i po niej. Sprawdź, czy zachowano sens, styl i dobór słów.",
+      "question": "Czy AI wymyśliła treść, napisała fragment lub zmieniła styl wypowiedzi?"
+    },
+    "words": {
+      "label": "Zapis wypowiedzi",
+      "first": [
+        "transcribe",
+        "punctuation",
+        "typos"
+      ],
+      "hint": "Porównaj słowa z nagraniem. Sprawdź pominięcia i dopiski.",
+      "question": "Czy AI dopisała, skróciła, przetłumaczyła lub sparafrazowała wypowiedź?"
+    },
+    "timing": {
+      "label": "Synchronizacja",
+      "first": [
+        "organize"
+      ],
+      "hint": "Ustal, jak wyznaczono czasy. Samo sprawdzenie synchronizacji nie oznacza, że narzędzie wykonało wyłącznie dozwoloną transkrypcję.",
+      "question": "Czy AI zmieniła kolejność wypowiedzi albo dopasowała treść przez skróty lub dopiski?"
+    },
+    "translation": {
+      "label": "Przekład",
+      "first": [
+        "search",
+        "typos",
+        "punctuation"
+      ],
+      "hint": "Rozróżnij wyszukanie źródeł i wygenerowanie propozycji tłumaczenia.",
+      "question": "Czy AI przygotowała choćby roboczą wersję przekładu lub propozycję sformułowania?"
+    },
+    "photo": {
+      "label": "Fotografia",
+      "first": [
+        "noise",
+        "mask",
+        "organize"
+      ],
+      "hint": "Porównaj kadr z oryginałem. Przy odszumianiu sprawdź drobne detale, a przy masce upewnij się, że edycja była ręczna.",
+      "question": "Czy AI dodała, usunęła lub zastąpiła element sceny albo odtworzyła brakujące szczegóły?"
+    },
+    "art": {
+      "label": "Ilustracja",
+      "first": [
+        "mask",
+        "noise",
+        "organize"
+      ],
+      "hint": "Sprawdź pochodzenie szkicu i wzoru. Ręczne odrysowanie wygenerowanej kompozycji też ma znaczenie.",
+      "question": "Czy AI zaproponowała kompozycję albo stworzyła wzór, tło, kolorystykę lub część rysunku?"
+    },
+    "layout": {
+      "label": "Projekt graficzny",
+      "first": [
+        "mask",
+        "organize",
+        "search"
+      ],
+      "hint": "Przypomnij sobie pierwsze warianty, szablony i pochodzenie wykorzystanych elementów.",
+      "question": "Czy AI zaprojektowała układ, formę znaku lub element graficzny?"
+    },
+    "score": {
+      "label": "Kompozycja",
+      "first": [
+        "organize",
+        "search"
+      ],
+      "hint": "Uwzględnij pomysły muzyczne i szkice. Oceniaj też generowane warianty, które nie weszły do utworu.",
+      "question": "Czy AI zaproponowała melodię, harmonię, rytm lub aranżację?"
+    },
+    "sound": {
+      "label": "Dźwięk",
+      "first": [
+        "noise",
+        "organize"
+      ],
+      "hint": "Porównaj ścieżkę przed obróbką i po niej. Sprawdź, czy pojawiły się nowe dźwięki lub słowa.",
+      "question": "Czy AI stworzyła głos, fragment wykonania, nowy dźwięk albo zmieniła sens nagrania?"
+    },
+    "video": {
+      "label": "Ruchomy obraz",
+      "first": [
+        "noise",
+        "mask",
+        "organize"
+      ],
+      "hint": "Sprawdź pochodzenie ujęć, zmian tła i nowych klatek. Porównaj materiał przed obróbką i po niej.",
+      "question": "Czy AI wygenerowała ujęcie, ruch, tło lub twórczą sekwencję montażową?"
+    },
+    "object": {
+      "label": "Przedmiot i wzór",
+      "first": [
+        "search",
+        "organize"
+      ],
+      "hint": "Uwzględnij projekt i użyty szablon również wtedy, gdy wykonanie było ręczne.",
+      "question": "Czy AI zaproponowała kształt, ornament lub szablon użyty w tej pracy?"
+    },
+    "design": {
+      "label": "Projekt",
+      "first": [
+        "search",
+        "organize"
+      ],
+      "hint": "Uwzględnij warianty opracowane na początku prac i materiały od współtwórców.",
+      "question": "Czy AI zaproponowała układ, funkcję, model lub rozwiązanie projektowe?"
+    },
+    "code": {
+      "label": "Kod",
+      "first": [
+        "search",
+        "organize"
+      ],
+      "hint": "Oddziel wyszukanie oryginalnej dokumentacji od pomocy w rozwiązaniu problemu. Uwzględnij generatywne podpowiedzi w edytorze.",
+      "question": "Czy AI zaproponowała algorytm, napisała lub zmieniła kod, konfigurację bądź test?"
+    },
+    "performance": {
+      "label": "Wykonanie",
+      "first": [
+        "organize",
+        "search"
+      ],
+      "hint": "Uwzględnij scenariusz, próby, inscenizację oraz działanie narzędzi podczas występu.",
+      "question": "Czy AI zaproponowała przebieg, formę występu lub stworzyła element wykonania?"
+    },
+    "general": {
+      "label": "Inne medium",
+      "first": [
+        "search",
+        "organize"
+      ],
+      "hint": "Ustal, co narzędzie zrobiło na każdym etapie tworzenia tej części.",
+      "question": "Czy AI opracowała pomysł, materiał lub jakikolwiek fragment tego, co podpisujesz?"
+    }
+  },
+  "variants": [
+    {
+      "kind": "text",
+      "kindLabel": "Tekst",
+      "selector": "form",
+      "value": "article",
+      "variantLabel": "Artykuł",
+      "subject": "Artykuł",
+      "fieldLabel": "Wydanie lub adres publikacji",
+      "example": "wydanie 8, s. 12–14",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "body",
+          "new": false,
+          "medium": "text",
+          "label": "treść artykułu"
+        },
+        {
+          "id": "heading",
+          "new": false,
+          "medium": "text",
+          "label": "tytuł i śródtytuły"
+        },
+        {
+          "id": "intro",
+          "new": false,
+          "medium": "text",
+          "label": "lead"
+        },
+        {
+          "id": "quotes",
+          "new": false,
+          "medium": "words",
+          "label": "cytaty"
+        }
+      ],
+      "questionForFirstPart": "Czy AI stworzyła tezę, wnioski lub fragment artykułu?",
+      "optionalPrompt": "Czy materiał zawiera także zdjęcia, infografikę lub przekład?"
+    },
+    {
+      "kind": "text",
+      "kindLabel": "Tekst",
+      "selector": "form",
+      "value": "essay",
+      "variantLabel": "Esej",
+      "subject": "Esej",
+      "fieldLabel": "Tytuł zbioru lub rozdział",
+      "example": "Eseje znad morza, rozdział 2",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "body",
+          "new": false,
+          "medium": "text",
+          "label": "tekst eseju"
+        },
+        {
+          "id": "heading",
+          "new": false,
+          "medium": "text",
+          "label": "tytuł"
+        },
+        {
+          "id": "notes",
+          "new": false,
+          "medium": "text",
+          "label": "przypisy"
+        }
+      ],
+      "questionForFirstPart": "Czy AI proponowała tok argumentacji albo interpretację źródła?",
+      "optionalPrompt": "Czy włączasz osobne cytaty lub ilustracje?"
+    },
+    {
+      "kind": "text",
+      "kindLabel": "Tekst",
+      "selector": "form",
+      "value": "interview",
+      "variantLabel": "Wywiad",
+      "subject": "Wywiad",
+      "fieldLabel": "Zakres Twojego udziału",
+      "example": "pytania prowadzącej",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "questions",
+          "new": true,
+          "medium": "text",
+          "label": "pytania prowadzącego"
+        },
+        {
+          "id": "answers",
+          "new": true,
+          "medium": "words",
+          "label": "wypowiedzi rozmówcy"
+        },
+        {
+          "id": "intro",
+          "new": false,
+          "medium": "text",
+          "label": "wstęp redakcyjny"
+        },
+        {
+          "id": "heading",
+          "new": false,
+          "medium": "text",
+          "label": "tytuł"
+        }
+      ],
+      "questionForFirstPart": "Czy AI wymyśliła pytania lub kolejność tematów rozmowy?",
+      "optionalPrompt": "Czy dołączasz pełny zapis rozmowy, zdjęcia lub przekład?"
+    },
+    {
+      "kind": "text",
+      "kindLabel": "Tekst",
+      "selector": "form",
+      "value": "fiction",
+      "variantLabel": "Opowiadanie",
+      "subject": "Opowiadanie",
+      "fieldLabel": "Tytuł cyklu lub rozdział",
+      "example": "Opowieści portowe, część 3",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "body",
+          "new": false,
+          "medium": "text",
+          "label": "tekst opowiadania"
+        },
+        {
+          "id": "heading",
+          "new": false,
+          "medium": "text",
+          "label": "tytuł"
+        },
+        {
+          "id": "chapters",
+          "new": true,
+          "medium": "text",
+          "label": "wybrane rozdziały"
+        }
+      ],
+      "questionForFirstPart": "Czy AI podsuwała fabułę, postacie, dialogi lub zakończenie?",
+      "optionalPrompt": "Czy wydanie zawiera odrębne ilustracje lub przekład?"
+    },
+    {
+      "kind": "text",
+      "kindLabel": "Tekst",
+      "selector": "form",
+      "value": "poem",
+      "variantLabel": "Wiersz",
+      "subject": "Wiersz",
+      "fieldLabel": "Tomik, incipit lub numer wiersza",
+      "example": "Zatoka, wiersz IV",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "body",
+          "new": false,
+          "medium": "text",
+          "label": "tekst wiersza"
+        },
+        {
+          "id": "heading",
+          "new": false,
+          "medium": "text",
+          "label": "tytuł"
+        },
+        {
+          "id": "poems",
+          "new": true,
+          "medium": "text",
+          "label": "inne wiersze z cyklu"
+        }
+      ],
+      "questionForFirstPart": "Czy AI proponowała wersy, metafory, rymy lub układ strof?",
+      "optionalPrompt": "Czy podpisujesz też przekład, ilustrację lub recytację?"
+    },
+    {
+      "kind": "text",
+      "kindLabel": "Tekst",
+      "selector": "form",
+      "value": "other",
+      "variantLabel": "Inna",
+      "subject": "Inna forma tekstu",
+      "fieldLabel": "Jaka to forma tekstu?",
+      "example": "felieton",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "body",
+          "new": false,
+          "medium": "text",
+          "label": "tekst"
+        },
+        {
+          "id": "heading",
+          "new": false,
+          "medium": "text",
+          "label": "tytuł"
+        },
+        {
+          "id": "notes",
+          "new": false,
+          "medium": "text",
+          "label": "przypisy"
+        }
+      ],
+      "questionForFirstPart": "Czy AI napisała lub stylistycznie przerobiła fragment tej formy tekstu?",
+      "optionalPrompt": "Czy występują inne samodzielne części, np. przekład lub grafika?"
+    },
+    {
+      "kind": "book",
+      "kindLabel": "Książka",
+      "selector": "format",
+      "value": "print",
+      "variantLabel": "Druk",
+      "subject": "Książka drukowana",
+      "fieldLabel": "Wydanie, tom lub zakres stron",
+      "example": "wyd. II, tom 1",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "body",
+          "new": false,
+          "medium": "text",
+          "label": "tekst główny"
+        },
+        {
+          "id": "illustrations",
+          "new": false,
+          "medium": "art",
+          "label": "ilustracje"
+        },
+        {
+          "id": "photos",
+          "new": false,
+          "medium": "photo",
+          "label": "fotografie"
+        },
+        {
+          "id": "cover",
+          "new": false,
+          "medium": "layout",
+          "label": "okładka"
+        },
+        {
+          "id": "layout",
+          "new": false,
+          "medium": "layout",
+          "label": "skład stron"
+        }
+      ],
+      "questionForFirstPart": "Czy AI proponowała plan rozdziałów lub napisała fragment tekstu książki?",
+      "optionalPrompt": "Czy wydanie zawiera przekład, przypisy, posłowie lub osobny dodatek audio?"
+    },
+    {
+      "kind": "book",
+      "kindLabel": "Książka",
+      "selector": "format",
+      "value": "ebook",
+      "variantLabel": "E-book",
+      "subject": "E-book",
+      "fieldLabel": "Format pliku i wersja",
+      "example": "EPUB, wersja 2",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "body",
+          "new": false,
+          "medium": "text",
+          "label": "tekst e-booka"
+        },
+        {
+          "id": "cover",
+          "new": false,
+          "medium": "layout",
+          "label": "okładka"
+        },
+        {
+          "id": "layout",
+          "new": false,
+          "medium": "layout",
+          "label": "układ e-booka"
+        },
+        {
+          "id": "illustrations",
+          "new": false,
+          "medium": "art",
+          "label": "ilustracje"
+        }
+      ],
+      "questionForFirstPart": "Czy AI opracowała treść rozdziału lub przeredagowała tekst wydania cyfrowego?",
+      "optionalPrompt": "Czy e-book zawiera fotografie, przekład, nagrania lub materiały interaktywne?"
+    },
+    {
+      "kind": "book",
+      "kindLabel": "Książka",
+      "selector": "format",
+      "value": "audio",
+      "variantLabel": "Audiobook",
+      "subject": "Audiobook",
+      "fieldLabel": "Wersja nagrania lub rozdziały",
+      "example": "nagranie pełne, rozdziały 1–3",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "voice",
+          "new": false,
+          "medium": "sound",
+          "label": "interpretacja lektorska"
+        },
+        {
+          "id": "body",
+          "new": false,
+          "medium": "text",
+          "label": "tekst czytany"
+        },
+        {
+          "id": "audioEdit",
+          "new": true,
+          "medium": "sound",
+          "label": "montaż i udźwiękowienie"
+        },
+        {
+          "id": "music",
+          "new": true,
+          "medium": "score",
+          "label": "muzyka"
+        }
+      ],
+      "questionForFirstPart": "Czy AI wygenerowała lub zastąpiła głos lektora, choćby w jednym zdaniu?",
+      "optionalPrompt": "Czy dołączasz adaptację tekstu, przekład lub okładkę wydania?"
+    },
+    {
+      "kind": "book",
+      "kindLabel": "Książka",
+      "selector": "format",
+      "value": "mixed",
+      "variantLabel": "Wydanie łączone",
+      "subject": "Wydanie łączone",
+      "fieldLabel": "Nośniki i wersje w zestawie",
+      "example": "druk wyd. II + audio v1",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "body",
+          "new": false,
+          "medium": "text",
+          "label": "tekst wydania"
+        },
+        {
+          "id": "voice",
+          "new": false,
+          "medium": "sound",
+          "label": "nagranie lektorskie"
+        },
+        {
+          "id": "layout",
+          "new": false,
+          "medium": "layout",
+          "label": "skład"
+        },
+        {
+          "id": "cover",
+          "new": false,
+          "medium": "layout",
+          "label": "okładka"
+        },
+        {
+          "id": "illustrations",
+          "new": false,
+          "medium": "art",
+          "label": "ilustracje"
+        }
+      ],
+      "questionForFirstPart": "Czy AI dopisała lub zaadaptowała tekst między wersjami wydania?",
+      "optionalPrompt": "Które nośniki tworzą zestaw i czy są też zdjęcia lub przekład?"
+    },
+    {
+      "kind": "illustration",
+      "kindLabel": "Ilustracja",
+      "selector": "unit",
+      "value": "single",
+      "variantLabel": "Pojedyncza ilustracja",
+      "subject": "Ilustracja",
+      "fieldLabel": "Nazwa pracy lub numer planszy",
+      "example": "plansza 4",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "art",
+          "new": false,
+          "medium": "art",
+          "label": "rysunek"
+        },
+        {
+          "id": "letters",
+          "new": false,
+          "medium": "layout",
+          "label": "liternictwo"
+        },
+        {
+          "id": "insets",
+          "new": false,
+          "medium": "art",
+          "label": "osobne ryciny"
+        }
+      ],
+      "questionForFirstPart": "Czy AI ułożyła kompozycję lub stworzyła wzór odtworzony potem ręcznie?",
+      "optionalPrompt": "Czy jest także podpis tekstowy lub osobna rama?"
+    },
+    {
+      "kind": "illustration",
+      "kindLabel": "Ilustracja",
+      "selector": "unit",
+      "value": "series",
+      "variantLabel": "Cykl",
+      "subject": "Cykl ilustracji",
+      "fieldLabel": "Cały cykl czy wybrane plansze?",
+      "example": "plansze 2–5 z 12",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "art",
+          "new": false,
+          "medium": "art",
+          "label": "wybrane plansze"
+        },
+        {
+          "id": "plates",
+          "new": false,
+          "medium": "art",
+          "label": "pozostałe plansze"
+        },
+        {
+          "id": "letters",
+          "new": false,
+          "medium": "layout",
+          "label": "liternictwo"
+        },
+        {
+          "id": "cover",
+          "new": false,
+          "medium": "layout",
+          "label": "okładka cyklu"
+        }
+      ],
+      "questionForFirstPart": "Czy AI przygotowała wzór postaci lub kompozycję dla którejkolwiek z tych plansz?",
+      "optionalPrompt": "Czy wszystkie plansze powstały tak samo? W razie różnic rozdziel je na grupy."
+    },
+    {
+      "kind": "illustration",
+      "kindLabel": "Ilustracja",
+      "selector": "unit",
+      "value": "comic",
+      "variantLabel": "Plansza komiksu",
+      "subject": "Plansza komiksu",
+      "fieldLabel": "Zeszyt, strona i kadry",
+      "example": "zeszyt 3, s. 7, kadry 1–4",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "art",
+          "new": false,
+          "medium": "art",
+          "label": "rysunki w kadrach"
+        },
+        {
+          "id": "panels",
+          "new": true,
+          "medium": "layout",
+          "label": "układ kadrów"
+        },
+        {
+          "id": "dialogs",
+          "new": true,
+          "medium": "text",
+          "label": "dialogi i narracja"
+        },
+        {
+          "id": "letters",
+          "new": false,
+          "medium": "layout",
+          "label": "liternictwo"
+        }
+      ],
+      "questionForFirstPart": "Czy AI zaproponowała wygląd postaci, scenografię lub narysowała część kadru?",
+      "optionalPrompt": "Czy podpisujesz też osobny scenariusz lub przekład dialogów?"
+    },
+    {
+      "kind": "photo",
+      "kindLabel": "Fotografia",
+      "selector": "unit",
+      "value": "single",
+      "variantLabel": "Jedno zdjęcie",
+      "subject": "Zdjęcie",
+      "fieldLabel": "Nazwa kadru lub data wykonania",
+      "example": "Pomost o świcie, 12.06.2026",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "image",
+          "new": false,
+          "medium": "photo",
+          "label": "zdjęcie"
+        },
+        {
+          "id": "caption",
+          "new": false,
+          "medium": "text",
+          "label": "podpis pod zdjęciem"
+        }
+      ],
+      "questionForFirstPart": "Czy AI zmieniła scenę, podmieniła niebo lub dodała szczegóły podczas obróbki?",
+      "optionalPrompt": "Czy zdjęcie jest częścią większego albumu albo towarzyszy mu opis?"
+    },
+    {
+      "kind": "photo",
+      "kindLabel": "Fotografia",
+      "selector": "unit",
+      "value": "series",
+      "variantLabel": "Seria zdjęć",
+      "subject": "Seria zdjęć",
+      "fieldLabel": "Cała seria czy wybrane kadry?",
+      "example": "kadry 03–07 z 12",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "image",
+          "new": false,
+          "medium": "photo",
+          "label": "wybrane kadry"
+        },
+        {
+          "id": "series",
+          "new": false,
+          "medium": "photo",
+          "label": "pozostałe kadry"
+        },
+        {
+          "id": "caption",
+          "new": false,
+          "medium": "text",
+          "label": "podpisy pod zdjęciami"
+        }
+      ],
+      "questionForFirstPart": "Czy w którymkolwiek wybranym kadrze AI uzupełniła scenę lub odtworzyła detale?",
+      "optionalPrompt": "Czy sposób obróbki różnił się między kadrami? W razie potrzeby rozdziel zestawy."
+    },
+    {
+      "kind": "photo",
+      "kindLabel": "Fotografia",
+      "selector": "unit",
+      "value": "album",
+      "variantLabel": "Album fotograficzny",
+      "subject": "Album fotograficzny",
+      "fieldLabel": "Tytuł albumu, strony lub rozkładówki",
+      "example": "rozkładówki 6–9",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "image",
+          "new": false,
+          "medium": "photo",
+          "label": "fotografie w albumie"
+        },
+        {
+          "id": "layout",
+          "new": false,
+          "medium": "layout",
+          "label": "układ rozkładówek"
+        },
+        {
+          "id": "cover",
+          "new": false,
+          "medium": "layout",
+          "label": "okładka"
+        },
+        {
+          "id": "caption",
+          "new": false,
+          "medium": "text",
+          "label": "podpisy"
+        }
+      ],
+      "questionForFirstPart": "Czy narzędzie AI zmieniło zawartość któregokolwiek podpisywanego zdjęcia?",
+      "optionalPrompt": "Czy album zawiera osobny tekst wprowadzający lub fotografie innych autorów?"
+    },
+    {
+      "kind": "graphic",
+      "kindLabel": "Grafika",
+      "selector": "format",
+      "value": "poster",
+      "variantLabel": "Plakat",
+      "subject": "Plakat",
+      "fieldLabel": "Wariant i format plakatu",
+      "example": "A2, wariant pionowy",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "layout",
+          "new": false,
+          "medium": "layout",
+          "label": "kompozycja plakatu"
+        },
+        {
+          "id": "type",
+          "new": false,
+          "medium": "layout",
+          "label": "typografia"
+        },
+        {
+          "id": "art",
+          "new": false,
+          "medium": "art",
+          "label": "ilustracja"
+        },
+        {
+          "id": "photo",
+          "new": false,
+          "medium": "photo",
+          "label": "fotografia"
+        },
+        {
+          "id": "copy",
+          "new": false,
+          "medium": "text",
+          "label": "hasło i treść"
+        }
+      ],
+      "questionForFirstPart": "Czy AI zaproponowała układ plakatu lub relację między tekstem a obrazem?",
+      "optionalPrompt": "Czy podpisujesz również osobną wizualizację plakatu?"
+    },
+    {
+      "kind": "graphic",
+      "kindLabel": "Grafika",
+      "selector": "format",
+      "value": "logo",
+      "variantLabel": "Logo",
+      "subject": "Logo",
+      "fieldLabel": "Odmiana znaku",
+      "example": "wariant poziomy, monochromatyczny",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "sign",
+          "new": false,
+          "medium": "layout",
+          "label": "sygnet"
+        },
+        {
+          "id": "type",
+          "new": false,
+          "medium": "layout",
+          "label": "logotyp"
+        },
+        {
+          "id": "lockup",
+          "new": true,
+          "medium": "layout",
+          "label": "układ znaku"
+        },
+        {
+          "id": "mockup",
+          "new": false,
+          "medium": "layout",
+          "label": "wizualizacja zastosowania"
+        }
+      ],
+      "questionForFirstPart": "Czy AI zaproponowała kształt sygnetu lub wariant, który później przerysowano?",
+      "optionalPrompt": "Czy znak ma również hasło, ilustrację lub osobną księgę znaku?"
+    },
+    {
+      "kind": "graphic",
+      "kindLabel": "Grafika",
+      "selector": "format",
+      "value": "identity",
+      "variantLabel": "Identyfikacja wizualna",
+      "subject": "Identyfikacja wizualna",
+      "fieldLabel": "Nazwa zestawu i wydanie",
+      "example": "System marki Fala, v2",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "sign",
+          "new": false,
+          "medium": "layout",
+          "label": "logo"
+        },
+        {
+          "id": "type",
+          "new": false,
+          "medium": "layout",
+          "label": "typografia"
+        },
+        {
+          "id": "system",
+          "new": true,
+          "medium": "layout",
+          "label": "system wizualny"
+        },
+        {
+          "id": "manual",
+          "new": true,
+          "medium": "text",
+          "label": "księga identyfikacji"
+        },
+        {
+          "id": "mockup",
+          "new": false,
+          "medium": "layout",
+          "label": "materiały zastosowań"
+        }
+      ],
+      "questionForFirstPart": "Czy AI opracowała propozycje znaku dla tej marki?",
+      "optionalPrompt": "Czy zestaw obejmuje też fotografie, hasła lub szablony?"
+    },
+    {
+      "kind": "graphic",
+      "kindLabel": "Grafika",
+      "selector": "format",
+      "value": "web",
+      "variantLabel": "Grafika cyfrowa",
+      "subject": "Grafika cyfrowa",
+      "fieldLabel": "Kanał i wariant materiału",
+      "example": "baner główny 1440 × 540",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "layout",
+          "new": false,
+          "medium": "layout",
+          "label": "układ grafiki"
+        },
+        {
+          "id": "photo",
+          "new": false,
+          "medium": "photo",
+          "label": "zdjęcie"
+        },
+        {
+          "id": "art",
+          "new": false,
+          "medium": "art",
+          "label": "ilustracja"
+        },
+        {
+          "id": "copy",
+          "new": false,
+          "medium": "text",
+          "label": "treść"
+        }
+      ],
+      "questionForFirstPart": "Czy AI opracowała wariant kompozycji lub dopasowała treść przez generowanie nowych elementów?",
+      "optionalPrompt": "Czy materiał zawiera animację lub dodatkowe rozmiary?"
+    },
+    {
+      "kind": "graphic",
+      "kindLabel": "Grafika",
+      "selector": "format",
+      "value": "other",
+      "variantLabel": "Inna",
+      "subject": "Inna grafika",
+      "fieldLabel": "Nazwa formatu graficznego",
+      "example": "infografika",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "layout",
+          "new": false,
+          "medium": "layout",
+          "label": "układ graficzny"
+        },
+        {
+          "id": "art",
+          "new": false,
+          "medium": "art",
+          "label": "ilustracje"
+        },
+        {
+          "id": "copy",
+          "new": false,
+          "medium": "text",
+          "label": "treść"
+        }
+      ],
+      "questionForFirstPart": "Czy AI opracowała sposób przedstawienia informacji w tej grafice?",
+      "optionalPrompt": "Czy grafika obejmuje zdjęcia, wykresy lub symbole?"
+    },
+    {
+      "kind": "music",
+      "kindLabel": "Muzyka",
+      "selector": "unit",
+      "value": "score",
+      "variantLabel": "Partytura",
+      "subject": "Partytura",
+      "fieldLabel": "Obsada i wersja partytury",
+      "example": "kwartet smyczkowy, rewizja B",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "music",
+          "new": false,
+          "medium": "score",
+          "label": "kompozycja"
+        },
+        {
+          "id": "arrangement",
+          "new": false,
+          "medium": "score",
+          "label": "aranżacja"
+        },
+        {
+          "id": "notation",
+          "new": true,
+          "medium": "score",
+          "label": "zapis nutowy"
+        },
+        {
+          "id": "parts",
+          "new": true,
+          "medium": "score",
+          "label": "głosy instrumentalne w zapisie"
+        }
+      ],
+      "questionForFirstPart": "Czy AI zaproponowała motyw, akordy lub przebieg kompozycji?",
+      "optionalPrompt": "Czy partytura zawiera również tekst, ilustracje albo dołączone nagranie?"
+    },
+    {
+      "kind": "music",
+      "kindLabel": "Muzyka",
+      "selector": "unit",
+      "value": "track",
+      "variantLabel": "Utwór",
+      "subject": "Utwór muzyczny",
+      "fieldLabel": "Co składa się na utwór?",
+      "example": "muzyka i słowa, wersja koncertowa",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "music",
+          "new": false,
+          "medium": "score",
+          "label": "kompozycja"
+        },
+        {
+          "id": "lyrics",
+          "new": false,
+          "medium": "text",
+          "label": "słowa"
+        },
+        {
+          "id": "arrangement",
+          "new": false,
+          "medium": "score",
+          "label": "aranżacja"
+        }
+      ],
+      "questionForFirstPart": "Czy AI proponowała melodię, harmonię lub przebieg utworu?",
+      "optionalPrompt": "Czy podpisujesz również konkretne wykonanie albo nagranie?"
+    },
+    {
+      "kind": "music",
+      "kindLabel": "Muzyka",
+      "selector": "unit",
+      "value": "recording",
+      "variantLabel": "Nagranie",
+      "subject": "Nagranie muzyczne",
+      "fieldLabel": "Wersja nagrania lub miksu",
+      "example": "miks koncertowy 2",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "voice",
+          "new": false,
+          "medium": "sound",
+          "label": "wokal"
+        },
+        {
+          "id": "instruments",
+          "new": false,
+          "medium": "sound",
+          "label": "partie instrumentalne"
+        },
+        {
+          "id": "mix",
+          "new": false,
+          "medium": "sound",
+          "label": "miks i mastering"
+        },
+        {
+          "id": "music",
+          "new": false,
+          "medium": "score",
+          "label": "kompozycja"
+        },
+        {
+          "id": "lyrics",
+          "new": false,
+          "medium": "text",
+          "label": "słowa"
+        }
+      ],
+      "questionForFirstPart": "Czy AI wygenerowała lub zastąpiła partię wokalną?",
+      "optionalPrompt": "Czy występują sample, osobne aranżacje lub materiały graficzne?"
+    },
+    {
+      "kind": "music",
+      "kindLabel": "Muzyka",
+      "selector": "unit",
+      "value": "album",
+      "variantLabel": "Album",
+      "subject": "Album muzyczny",
+      "fieldLabel": "Cały album czy wybrane ścieżki?",
+      "example": "utwór 04 z 10, Siedem fal",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "tracks",
+          "new": true,
+          "medium": "sound",
+          "label": "wybrane nagrania"
+        },
+        {
+          "id": "remaining",
+          "new": true,
+          "medium": "sound",
+          "label": "pozostałe nagrania"
+        },
+        {
+          "id": "music",
+          "new": false,
+          "medium": "score",
+          "label": "kompozycje"
+        },
+        {
+          "id": "lyrics",
+          "new": false,
+          "medium": "text",
+          "label": "teksty"
+        },
+        {
+          "id": "art",
+          "new": false,
+          "medium": "layout",
+          "label": "okładka"
+        }
+      ],
+      "questionForFirstPart": "Czy w którymś z tych nagrań AI stworzyła wykonanie, głos lub warstwę brzmieniową?",
+      "optionalPrompt": "Czy poszczególne utwory powstały w różny sposób? Rozdziel je według numerów."
+    },
+    {
+      "kind": "podcast",
+      "kindLabel": "Podcast",
+      "selector": "form",
+      "value": "talk",
+      "variantLabel": "Rozmowa",
+      "subject": "Rozmowa w podcaście",
+      "fieldLabel": "Odcinek i rola podpisującego",
+      "example": "odcinek 5, prowadzenie rozmowy",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "script",
+          "new": false,
+          "medium": "text",
+          "label": "pytania prowadzącego"
+        },
+        {
+          "id": "speech",
+          "new": false,
+          "medium": "sound",
+          "label": "nagranie rozmowy"
+        },
+        {
+          "id": "edit",
+          "new": false,
+          "medium": "sound",
+          "label": "montaż"
+        },
+        {
+          "id": "captions",
+          "new": false,
+          "medium": "words",
+          "label": "transkrypcja i napisy"
+        }
+      ],
+      "questionForFirstPart": "Czy AI proponowała pytania lub wątki rozmowy?",
+      "optionalPrompt": "Czy do odcinka dodano muzykę, opis, obraz, intro lub okładkę?"
+    },
+    {
+      "kind": "podcast",
+      "kindLabel": "Podcast",
+      "selector": "form",
+      "value": "story",
+      "variantLabel": "Reportaż",
+      "subject": "Reportaż audio",
+      "fieldLabel": "Tytuł reportażu lub część cyklu",
+      "example": "Port nocą, część 2",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "script",
+          "new": false,
+          "medium": "text",
+          "label": "scenariusz reportażu"
+        },
+        {
+          "id": "narration",
+          "new": false,
+          "medium": "sound",
+          "label": "narracja"
+        },
+        {
+          "id": "speech",
+          "new": false,
+          "medium": "sound",
+          "label": "wypowiedzi bohaterów"
+        },
+        {
+          "id": "edit",
+          "new": false,
+          "medium": "sound",
+          "label": "montaż i dźwięki z miejsca"
+        }
+      ],
+      "questionForFirstPart": "Czy AI ułożyła narrację, kolejność zdarzeń lub tekst reportażu?",
+      "optionalPrompt": "Czy dołączasz muzykę, napisy, opis, okładkę lub wideo?"
+    },
+    {
+      "kind": "podcast",
+      "kindLabel": "Podcast",
+      "selector": "form",
+      "value": "solo",
+      "variantLabel": "Monolog",
+      "subject": "Monolog",
+      "fieldLabel": "Tytuł i numer monologu",
+      "example": "Notatki ze szlaku, odc. 7",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "narration",
+          "new": false,
+          "medium": "sound",
+          "label": "nagranie monologu"
+        },
+        {
+          "id": "script",
+          "new": false,
+          "medium": "text",
+          "label": "tekst monologu"
+        },
+        {
+          "id": "edit",
+          "new": false,
+          "medium": "sound",
+          "label": "montaż dźwięku"
+        }
+      ],
+      "questionForFirstPart": "Czy AI dopowiedziała lub zastąpiła któreś z Twoich słów w nagraniu?",
+      "optionalPrompt": "Czy są też cytowane nagrania, muzyka, obraz, opis lub okładka?"
+    },
+    {
+      "kind": "podcast",
+      "kindLabel": "Podcast",
+      "selector": "form",
+      "value": "video",
+      "variantLabel": "Wideopodcast",
+      "subject": "Wideopodcast",
+      "fieldLabel": "Wersja obrazu i odcinek",
+      "example": "odc. 7, montaż internetowy",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "video",
+          "new": false,
+          "medium": "video",
+          "label": "obraz i montaż wideo"
+        },
+        {
+          "id": "speech",
+          "new": false,
+          "medium": "sound",
+          "label": "rozmowa"
+        },
+        {
+          "id": "script",
+          "new": false,
+          "medium": "text",
+          "label": "scenariusz"
+        },
+        {
+          "id": "captions",
+          "new": false,
+          "medium": "words",
+          "label": "napisy"
+        },
+        {
+          "id": "edit",
+          "new": false,
+          "medium": "sound",
+          "label": "montaż audio"
+        }
+      ],
+      "questionForFirstPart": "Czy AI utworzyła tło, ujęcie lub zmieniła ruch ust?",
+      "optionalPrompt": "Czy dołączasz tłumaczenie, miniaturę, muzykę lub opis?"
+    },
+    {
+      "kind": "film",
+      "kindLabel": "Film",
+      "selector": "unit",
+      "value": "movie",
+      "variantLabel": "Film",
+      "subject": "Film",
+      "fieldLabel": "Wersja montażu i język",
+      "example": "wersja reżyserska PL",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "footage",
+          "new": false,
+          "medium": "video",
+          "label": "zdjęcia filmowe"
+        },
+        {
+          "id": "editing",
+          "new": false,
+          "medium": "video",
+          "label": "montaż"
+        },
+        {
+          "id": "script",
+          "new": false,
+          "medium": "text",
+          "label": "scenariusz"
+        },
+        {
+          "id": "voice",
+          "new": false,
+          "medium": "sound",
+          "label": "dialogi i lektor"
+        },
+        {
+          "id": "sound",
+          "new": false,
+          "medium": "sound",
+          "label": "ścieżka dźwiękowa"
+        }
+      ],
+      "questionForFirstPart": "Czy AI wygenerowała lub zmieniła zawartość któregoś ujęcia?",
+      "optionalPrompt": "Czy występują efekty, napisy, dubbing lub odrębne materiały promocyjne?"
+    },
+    {
+      "kind": "film",
+      "kindLabel": "Film",
+      "selector": "unit",
+      "value": "episode",
+      "variantLabel": "Odcinek serialu",
+      "subject": "Odcinek serialu",
+      "fieldLabel": "Sezon i odcinek",
+      "example": "S01E03",
+      "anchor": "identify",
+      "primaryParts": [
+        {
+          "id": "footage",
+          "new": false,
+          "medium": "video",
+          "label": "zdjęcia odcinka"
+        },
+        {
+          "id": "script",
+          "new": false,
+          "medium": "text",
+          "label": "scenariusz odcinka"
+        },
+        {
+          "id": "editing",
+          "new": false,
+          "medium": "video",
+          "label": "montaż"
+        },
+        {
+          "id": "sound",
+          "new": false,
+          "medium": "sound",
+          "label": "dźwięk"
+        },
+        {
+          "id": "intro",
+          "new": true,
+          "medium": "video",
+          "label": "czołówka"
+        }
+      ],
+      "questionForFirstPart": "Czy w odcinku lub wykorzystanych powtórkach są ujęcia stworzone przez AI?",
+      "optionalPrompt": "Czy uwzględniasz zwiastun, napisy, efekty, narrację lub dubbing?"
+    },
+    {
+      "kind": "film",
+      "kindLabel": "Film",
+      "selector": "unit",
+      "value": "short",
+      "variantLabel": "Krótki materiał",
+      "subject": "Krótki materiał wideo",
+      "fieldLabel": "Kanał lub wariant publikacji",
+      "example": "pion 9×16, wersja 2",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "footage",
+          "new": false,
+          "medium": "video",
+          "label": "klip"
+        },
+        {
+          "id": "editing",
+          "new": false,
+          "medium": "video",
+          "label": "montaż"
+        },
+        {
+          "id": "captions",
+          "new": false,
+          "medium": "words",
+          "label": "napisy"
+        },
+        {
+          "id": "sound",
+          "new": false,
+          "medium": "sound",
+          "label": "dźwięk"
+        },
+        {
+          "id": "voice",
+          "new": false,
+          "medium": "sound",
+          "label": "lektor"
+        }
+      ],
+      "questionForFirstPart": "Czy AI wygenerowała wstawkę, animację lub element obrazu klipu?",
+      "optionalPrompt": "Czy podpisujesz też odrębną miniaturę, scenariusz lub opis?"
+    },
+    {
+      "kind": "film",
+      "kindLabel": "Film",
+      "selector": "unit",
+      "value": "clip",
+      "variantLabel": "Wybrany fragment",
+      "subject": "Fragment filmu",
+      "fieldLabel": "Przedział od–do lub numer sceny",
+      "example": "00:02:15–00:03:20",
+      "anchor": "fragment",
+      "primaryParts": [
+        {
+          "id": "footage",
+          "new": false,
+          "medium": "video",
+          "label": "obraz we fragmencie"
+        },
+        {
+          "id": "sound",
+          "new": false,
+          "medium": "sound",
+          "label": "dźwięk we fragmencie"
+        },
+        {
+          "id": "voice",
+          "new": false,
+          "medium": "sound",
+          "label": "dialogi i lektor"
+        },
+        {
+          "id": "captions",
+          "new": false,
+          "medium": "words",
+          "label": "napisy we fragmencie"
+        }
+      ],
+      "questionForFirstPart": "Czy AI utworzyła choć jedną klatkę lub element widoczny w tym fragmencie?",
+      "optionalPrompt": "Czy w tym czasie są efekty, muzyka lub dodatkowe warstwy? Uwzględnij ich wpływ."
+    },
+    {
+      "kind": "subtitles",
+      "kindLabel": "Napisy",
+      "selector": "mode",
+      "value": "same",
+      "variantLabel": "W języku nagrania",
+      "subject": "Napisy w języku nagrania",
+      "fieldLabel": "Język i wersja ścieżki",
+      "example": "PL, v3",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "dialog",
+          "new": false,
+          "medium": "words",
+          "label": "zapis dialogów"
+        },
+        {
+          "id": "timing",
+          "new": false,
+          "medium": "timing",
+          "label": "synchronizacja"
+        },
+        {
+          "id": "speaker",
+          "new": false,
+          "medium": "words",
+          "label": "oznaczenia mówców"
+        }
+      ],
+      "questionForFirstPart": "Czy AI skracała, parafrazowała lub dopisywała kwestie podczas zapisu?",
+      "optionalPrompt": "Czy dodano opisy dźwięków albo osobną oprawę graficzną?"
+    },
+    {
+      "kind": "subtitles",
+      "kindLabel": "Napisy",
+      "selector": "mode",
+      "value": "translation",
+      "variantLabel": "Tłumaczenie",
+      "subject": "Tłumaczenie napisów",
+      "fieldLabel": "Z jakiego języka na jaki?",
+      "example": "czeski → polski",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "translation",
+          "new": false,
+          "medium": "translation",
+          "label": "przekład dialogów"
+        },
+        {
+          "id": "timing",
+          "new": false,
+          "medium": "timing",
+          "label": "synchronizacja"
+        },
+        {
+          "id": "speaker",
+          "new": false,
+          "medium": "words",
+          "label": "oznaczenia mówców"
+        }
+      ],
+      "questionForFirstPart": "Czy AI stworzyła choćby pierwszą wersję tłumaczenia kwestii?",
+      "optionalPrompt": "Czy opracowano też osobny zapis oryginału lub opisy dźwięków?"
+    },
+    {
+      "kind": "subtitles",
+      "kindLabel": "Napisy",
+      "selector": "mode",
+      "value": "sdh",
+      "variantLabel": "Dla osób niesłyszących",
+      "subject": "Napisy dla osób niesłyszących",
+      "fieldLabel": "Język i wariant napisów",
+      "example": "PL SDH, v2",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "sdh",
+          "new": false,
+          "medium": "text",
+          "label": "opisy dźwięków"
+        },
+        {
+          "id": "speaker",
+          "new": false,
+          "medium": "words",
+          "label": "oznaczenia mówców"
+        },
+        {
+          "id": "dialog",
+          "new": false,
+          "medium": "words",
+          "label": "zapis wypowiedzi"
+        },
+        {
+          "id": "timing",
+          "new": false,
+          "medium": "timing",
+          "label": "synchronizacja"
+        }
+      ],
+      "questionForFirstPart": "Czy AI dopisała opisy odgłosów, muzyki lub emocji?",
+      "optionalPrompt": "Czy jest również tłumaczenie dialogów lub odrębna oprawa graficzna?"
+    },
+    {
+      "kind": "subtitles",
+      "kindLabel": "Napisy",
+      "selector": "mode",
+      "value": "forced",
+      "variantLabel": "Wybrane kwestie",
+      "subject": "Wybrane kwestie",
+      "fieldLabel": "Numery kwestii lub przedział czasowy",
+      "example": "kwestie 31–48",
+      "anchor": "fragment",
+      "primaryParts": [
+        {
+          "id": "dialog",
+          "new": false,
+          "medium": "words",
+          "label": "wybrane kwestie"
+        },
+        {
+          "id": "timing",
+          "new": false,
+          "medium": "timing",
+          "label": "synchronizacja tych kwestii"
+        },
+        {
+          "id": "remaining",
+          "new": true,
+          "medium": "words",
+          "label": "pozostałe kwestie"
+        }
+      ],
+      "questionForFirstPart": "Czy AI uzupełniła, skróciła lub zmieniła sens którejkolwiek wskazanej kwestii?",
+      "optionalPrompt": "Czy wskazane kwestie są również tłumaczone?"
+    },
+    {
+      "kind": "craft",
+      "kindLabel": "Rękodzieło",
+      "selector": "unit",
+      "value": "piece",
+      "variantLabel": "Pojedynczy przedmiot",
+      "subject": "Przedmiot wykonany ręcznie",
+      "fieldLabel": "Nazwa i oznaczenie egzemplarza",
+      "example": "kubek Mewa, nr 08",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "object",
+          "new": false,
+          "medium": "object",
+          "label": "gotowy przedmiot"
+        },
+        {
+          "id": "pattern",
+          "new": false,
+          "medium": "object",
+          "label": "osobny arkusz wzoru"
+        },
+        {
+          "id": "package",
+          "new": false,
+          "medium": "layout",
+          "label": "opakowanie"
+        }
+      ],
+      "questionForFirstPart": "Czy AI zaproponowała formę, ornament lub szablon użyty do wykonania przedmiotu?",
+      "optionalPrompt": "Czy dołączasz zdjęcie produktu, instrukcję lub opis w sklepie?"
+    },
+    {
+      "kind": "craft",
+      "kindLabel": "Rękodzieło",
+      "selector": "unit",
+      "value": "series",
+      "variantLabel": "Kolekcja",
+      "subject": "Kolekcja rękodzieła",
+      "fieldLabel": "Cała seria czy wybrane egzemplarze?",
+      "example": "egzemplarze 01–06 z 20",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "object",
+          "new": false,
+          "medium": "object",
+          "label": "wybrane przedmioty"
+        },
+        {
+          "id": "otherItems",
+          "new": true,
+          "medium": "object",
+          "label": "pozostałe przedmioty"
+        },
+        {
+          "id": "pattern",
+          "new": false,
+          "medium": "object",
+          "label": "odrębny arkusz wzoru"
+        }
+      ],
+      "questionForFirstPart": "Czy choć jeden egzemplarz wykonano na podstawie wzoru opracowanego przez AI?",
+      "optionalPrompt": "Czy egzemplarze różnią się projektem lub sposobem wykonania?"
+    },
+    {
+      "kind": "craft",
+      "kindLabel": "Rękodzieło",
+      "selector": "unit",
+      "value": "pattern",
+      "variantLabel": "Sam wzór",
+      "subject": "Wzór rękodzielniczy",
+      "fieldLabel": "Nazwa lub wersja wzoru",
+      "example": "motyw Fala, wariant B",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "pattern",
+          "new": false,
+          "medium": "object",
+          "label": "projekt wzoru"
+        },
+        {
+          "id": "scheme",
+          "new": true,
+          "medium": "layout",
+          "label": "schemat wykonania"
+        },
+        {
+          "id": "manual",
+          "new": false,
+          "medium": "text",
+          "label": "instrukcja"
+        }
+      ],
+      "questionForFirstPart": "Czy AI wymyśliła motyw lub opracowała układ wzoru?",
+      "optionalPrompt": "Czy podpisujesz też wykonany przedmiot albo zdjęcie próbki?"
+    },
+    {
+      "kind": "design",
+      "kindLabel": "Projekt",
+      "selector": "discipline",
+      "value": "architecture",
+      "variantLabel": "Architektura",
+      "subject": "Projekt architektoniczny",
+      "fieldLabel": "Etap i arkusze",
+      "example": "koncepcja, A-01–A-04",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "idea",
+          "new": false,
+          "medium": "design",
+          "label": "koncepcja budynku"
+        },
+        {
+          "id": "sketch",
+          "new": false,
+          "medium": "design",
+          "label": "rzuty i przekroje"
+        },
+        {
+          "id": "model",
+          "new": false,
+          "medium": "design",
+          "label": "model przestrzenny"
+        },
+        {
+          "id": "visual",
+          "new": false,
+          "medium": "art",
+          "label": "wizualizacje"
+        },
+        {
+          "id": "docs",
+          "new": false,
+          "medium": "text",
+          "label": "opis projektu"
+        }
+      ],
+      "questionForFirstPart": "Czy AI zaproponowała bryłę, układ funkcji lub rozwiązanie przestrzenne?",
+      "optionalPrompt": "Czy uwzględniasz oddzielną prezentację albo dokumentację innych branż?"
+    },
+    {
+      "kind": "design",
+      "kindLabel": "Projekt",
+      "selector": "discipline",
+      "value": "interior",
+      "variantLabel": "Wnętrza",
+      "subject": "Projekt wnętrza",
+      "fieldLabel": "Pomieszczenie i wariant",
+      "example": "salon, wariant B",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "sketch",
+          "new": false,
+          "medium": "design",
+          "label": "układ funkcjonalny"
+        },
+        {
+          "id": "palette",
+          "new": true,
+          "medium": "design",
+          "label": "materiały i kolorystyka"
+        },
+        {
+          "id": "model",
+          "new": false,
+          "medium": "design",
+          "label": "model wnętrza"
+        },
+        {
+          "id": "visual",
+          "new": false,
+          "medium": "art",
+          "label": "wizualizacje"
+        }
+      ],
+      "questionForFirstPart": "Czy AI zaproponowała rozstawienie mebli lub układ pomieszczenia?",
+      "optionalPrompt": "Czy wizualizacja była wzorem dla projektu, czy prezentacją gotowego rozwiązania?"
+    },
+    {
+      "kind": "design",
+      "kindLabel": "Projekt",
+      "selector": "discipline",
+      "value": "product",
+      "variantLabel": "Produkt",
+      "subject": "Projekt produktu",
+      "fieldLabel": "Model i rewizja produktu",
+      "example": "lampa Fala, prototyp 3",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "idea",
+          "new": false,
+          "medium": "design",
+          "label": "forma i funkcja"
+        },
+        {
+          "id": "sketch",
+          "new": false,
+          "medium": "design",
+          "label": "rysunki techniczne"
+        },
+        {
+          "id": "model",
+          "new": false,
+          "medium": "design",
+          "label": "prototyp"
+        },
+        {
+          "id": "docs",
+          "new": false,
+          "medium": "text",
+          "label": "dokumentacja"
+        }
+      ],
+      "questionForFirstPart": "Czy AI wymyśliła kształt, mechanizm lub rozwiązanie funkcjonalne?",
+      "optionalPrompt": "Czy włączasz wizualizację, opakowanie lub instrukcję?"
+    },
+    {
+      "kind": "design",
+      "kindLabel": "Projekt",
+      "selector": "discipline",
+      "value": "ux",
+      "variantLabel": "Interfejs",
+      "subject": "Projekt interfejsu",
+      "fieldLabel": "Ekrany, platforma i wersja",
+      "example": "rezerwacja, ekrany 1–4, mobile v2",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "flows",
+          "new": true,
+          "medium": "design",
+          "label": "ścieżki użytkownika"
+        },
+        {
+          "id": "screens",
+          "new": true,
+          "medium": "design",
+          "label": "ekrany"
+        },
+        {
+          "id": "components",
+          "new": true,
+          "medium": "layout",
+          "label": "komponenty i ikony"
+        },
+        {
+          "id": "copy",
+          "new": true,
+          "medium": "text",
+          "label": "teksty interfejsu"
+        },
+        {
+          "id": "model",
+          "new": false,
+          "medium": "design",
+          "label": "prototyp interaktywny"
+        }
+      ],
+      "questionForFirstPart": "Czy AI zaproponowała kroki użytkownika, nawigację lub przebieg interakcji?",
+      "optionalPrompt": "Czy dołączasz osobną dokumentację, ilustracje albo kod wdrożenia?"
+    },
+    {
+      "kind": "design",
+      "kindLabel": "Projekt",
+      "selector": "discipline",
+      "value": "other",
+      "variantLabel": "Inna",
+      "subject": "Projekt w innej dziedzinie",
+      "fieldLabel": "Dziedzina i rodzaj opracowania",
+      "example": "scenografia, akt II",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "idea",
+          "new": false,
+          "medium": "design",
+          "label": "koncepcja"
+        },
+        {
+          "id": "sketch",
+          "new": false,
+          "medium": "design",
+          "label": "opracowanie"
+        },
+        {
+          "id": "model",
+          "new": false,
+          "medium": "design",
+          "label": "model"
+        },
+        {
+          "id": "docs",
+          "new": false,
+          "medium": "text",
+          "label": "dokumentacja"
+        }
+      ],
+      "questionForFirstPart": "Czy AI proponowała rozwiązania charakterystyczne dla tej dziedziny?",
+      "optionalPrompt": "Czy projekt ma oddzielną prezentację, wizualizację lub wykonanie?"
+    },
+    {
+      "kind": "code",
+      "kindLabel": "Kod",
+      "selector": "unit",
+      "value": "app",
+      "variantLabel": "Aplikacja",
+      "subject": "Aplikacja",
+      "fieldLabel": "Platforma i wydanie",
+      "example": "Android, wydanie 1.4.0",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "source",
+          "new": false,
+          "medium": "code",
+          "label": "kod aplikacji"
+        },
+        {
+          "id": "architecture",
+          "new": false,
+          "medium": "code",
+          "label": "architektura"
+        },
+        {
+          "id": "tests",
+          "new": false,
+          "medium": "code",
+          "label": "testy"
+        },
+        {
+          "id": "config",
+          "new": false,
+          "medium": "code",
+          "label": "konfiguracja"
+        },
+        {
+          "id": "ui",
+          "new": false,
+          "medium": "layout",
+          "label": "zasoby interfejsu"
+        }
+      ],
+      "questionForFirstPart": "Czy AI wygenerowała, uzupełniła albo przerobiła fragment kodu aplikacji?",
+      "optionalPrompt": "Czy obejmujesz zewnętrzne zależności, dokumentację lub treści interfejsu?"
+    },
+    {
+      "kind": "code",
+      "kindLabel": "Kod",
+      "selector": "unit",
+      "value": "library",
+      "variantLabel": "Biblioteka",
+      "subject": "Biblioteka kodu",
+      "fieldLabel": "Nazwa pakietu i wersja",
+      "example": "pakiet calendar, v1.4.0",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "source",
+          "new": false,
+          "medium": "code",
+          "label": "implementacja biblioteki"
+        },
+        {
+          "id": "api",
+          "new": true,
+          "medium": "code",
+          "label": "publiczne API"
+        },
+        {
+          "id": "tests",
+          "new": false,
+          "medium": "code",
+          "label": "testy"
+        },
+        {
+          "id": "docs",
+          "new": false,
+          "medium": "text",
+          "label": "dokumentacja"
+        },
+        {
+          "id": "samples",
+          "new": true,
+          "medium": "code",
+          "label": "przykłady kodu"
+        }
+      ],
+      "questionForFirstPart": "Czy AI zaproponowała implementację lub opracowała poprawkę funkcji biblioteki?",
+      "optionalPrompt": "Czy pakiet obejmuje też zależności lub skrypty budowania?"
+    },
+    {
+      "kind": "code",
+      "kindLabel": "Kod",
+      "selector": "unit",
+      "value": "module",
+      "variantLabel": "Moduł",
+      "subject": "Moduł programu",
+      "fieldLabel": "Publiczna nazwa modułu lub bezpieczny alias",
+      "example": "moduł kalendarza",
+      "anchor": "identify",
+      "primaryParts": [
+        {
+          "id": "source",
+          "new": false,
+          "medium": "code",
+          "label": "kod modułu"
+        },
+        {
+          "id": "tests",
+          "new": false,
+          "medium": "code",
+          "label": "testy modułu"
+        },
+        {
+          "id": "config",
+          "new": false,
+          "medium": "code",
+          "label": "konfiguracja modułu"
+        },
+        {
+          "id": "docs",
+          "new": false,
+          "medium": "text",
+          "label": "dokumentacja modułu"
+        }
+      ],
+      "questionForFirstPart": "Czy asystent AI dopisał funkcję, warunek lub poprawkę we wskazanym module?",
+      "optionalPrompt": "Czy chcesz objąć także osobne zasoby UI lub zależności? Nie podawaj prywatnych ścieżek."
+    },
+    {
+      "kind": "code",
+      "kindLabel": "Kod",
+      "selector": "unit",
+      "value": "change",
+      "variantLabel": "Zestaw zmian",
+      "subject": "Zestaw zmian",
+      "fieldLabel": "Publiczne oznaczenie zmian lub zakres rewizji",
+      "example": "aktualizacja kalendarza 1.4.0–1.4.1",
+      "anchor": "identify",
+      "primaryParts": [
+        {
+          "id": "source",
+          "new": false,
+          "medium": "code",
+          "label": "zmieniony kod"
+        },
+        {
+          "id": "tests",
+          "new": false,
+          "medium": "code",
+          "label": "zmienione testy"
+        },
+        {
+          "id": "config",
+          "new": false,
+          "medium": "code",
+          "label": "zmienione skrypty"
+        },
+        {
+          "id": "docs",
+          "new": false,
+          "medium": "text",
+          "label": "opis zmian"
+        }
+      ],
+      "questionForFirstPart": "Czy AI opracowała poprawkę lub refaktoryzację ujętą w tym zestawie zmian?",
+      "optionalPrompt": "Czy zmiana dotyczy także zasobów graficznych lub interfejsu?"
+    },
+    {
+      "kind": "other",
+      "kindLabel": "Inna praca",
+      "selector": "unit",
+      "value": "item",
+      "variantLabel": "Jeden obiekt",
+      "subject": "Pojedynczy obiekt",
+      "fieldLabel": "Rodzaj i nazwa obiektu",
+      "example": "instalacja dźwiękowa Fala",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "main",
+          "new": false,
+          "medium": "general",
+          "label": "obiekt"
+        },
+        {
+          "id": "extra",
+          "new": false,
+          "medium": "general",
+          "label": "niezależny element towarzyszący"
+        },
+        {
+          "id": "docs",
+          "new": false,
+          "medium": "text",
+          "label": "dokumentacja"
+        }
+      ],
+      "questionForFirstPart": "Czy AI zaproponowała formę obiektu lub wykonała element w nim wykorzystany?",
+      "optionalPrompt": "Z jakich mediów składa się obiekt? Dobierz pytania dla każdego z nich."
+    },
+    {
+      "kind": "other",
+      "kindLabel": "Inna praca",
+      "selector": "unit",
+      "value": "collection",
+      "variantLabel": "Zbiór",
+      "subject": "Zbiór prac",
+      "fieldLabel": "Cały zbiór czy wybrane elementy?",
+      "example": "obiekty 2, 4 i 7 z 10",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "main",
+          "new": false,
+          "medium": "general",
+          "label": "wybrane elementy"
+        },
+        {
+          "id": "remaining",
+          "new": true,
+          "medium": "general",
+          "label": "pozostałe elementy"
+        },
+        {
+          "id": "extra",
+          "new": false,
+          "medium": "general",
+          "label": "opracowanie zbioru"
+        }
+      ],
+      "questionForFirstPart": "Czy AI stworzyła lub zaproponowała element którejkolwiek wskazanej pracy?",
+      "optionalPrompt": "Czy poszczególne prace wykorzystują różne media albo powstały w różny sposób?"
+    },
+    {
+      "kind": "other",
+      "kindLabel": "Inna praca",
+      "selector": "unit",
+      "value": "event",
+      "variantLabel": "Wydarzenie",
+      "subject": "Wydarzenie",
+      "fieldLabel": "Które wykonanie lub pokaz?",
+      "example": "pokaz poranny, 12.06.2026",
+      "anchor": "identify",
+      "primaryParts": [
+        {
+          "id": "main",
+          "new": false,
+          "medium": "performance",
+          "label": "wykonanie"
+        },
+        {
+          "id": "script",
+          "new": true,
+          "medium": "text",
+          "label": "scenariusz"
+        },
+        {
+          "id": "stage",
+          "new": true,
+          "medium": "design",
+          "label": "scenografia"
+        },
+        {
+          "id": "sound",
+          "new": true,
+          "medium": "sound",
+          "label": "oprawa dźwiękowa"
+        },
+        {
+          "id": "record",
+          "new": true,
+          "medium": "video",
+          "label": "rejestracja wideo"
+        }
+      ],
+      "questionForFirstPart": "Czy AI zaproponowała kolejność scen, improwizację lub element występu na żywo?",
+      "optionalPrompt": "Czy obejmujesz też promocję lub dokumentację wydarzenia?"
+    },
+    {
+      "kind": "other",
+      "kindLabel": "Inna praca",
+      "selector": "unit",
+      "value": "digital",
+      "variantLabel": "Publikacja cyfrowa",
+      "subject": "Publikacja cyfrowa",
+      "fieldLabel": "Wersja publikacji i nazwa sekcji",
+      "example": "atlas interaktywny, wydanie 2",
+      "anchor": "ifNarrowed",
+      "primaryParts": [
+        {
+          "id": "main",
+          "new": false,
+          "medium": "general",
+          "label": "treść publikacji"
+        },
+        {
+          "id": "interaction",
+          "new": true,
+          "medium": "design",
+          "label": "interakcje"
+        },
+        {
+          "id": "media",
+          "new": true,
+          "medium": "general",
+          "label": "multimedia"
+        },
+        {
+          "id": "implementation",
+          "new": true,
+          "medium": "code",
+          "label": "kod publikacji"
+        }
+      ],
+      "questionForFirstPart": "Czy AI stworzyła lub przeredagowała którąkolwiek warstwę treści?",
+      "optionalPrompt": "Które media występują w tej publikacji? Pozwól dodać tekst, obraz, dźwięk i wideo."
+    }
+  ]
+}

@@ -2,8 +2,12 @@
 import { demoDeclarations } from '#shared/przyklady'
 import copy from '#shared/teksty-pl.json' with { type: 'json' }
 
-const examples = demoDeclarations.slice(0, 3)
-const captions = [copy.home.book, copy.home.photo, copy.home.audio]
+const captions = new Map([
+  ['ZA-2026-0001', copy.home.book],
+  ['ZA-2026-0002', copy.home.photo],
+  ['ZA-2026-0004', copy.home.illustration],
+])
+const examples = demoDeclarations.filter(entry => captions.has(entry.number))
 const book = examples[0]!
 const exampleIndex = ref(0)
 const { availability, createLabel } = useDostepnosc()
@@ -77,7 +81,7 @@ const faq = computed(() => {
         </div>
         <figcaption class="specimen-caption">
           <div class="min-w-0">
-            <p aria-live="polite">{{ captions[exampleIndex] }}</p>
+            <p aria-live="polite">{{ captions.get(activeExample.number) }}</p>
             <NuxtLink v-if="availability.examples" :to="`/d/${activeExample.number}`" class="text-link mt-2 inline-block">{{ copy.home.exampleLink }}</NuxtLink>
           </div>
           <div class="flex shrink-0 gap-2">

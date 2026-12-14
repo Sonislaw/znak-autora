@@ -1,5 +1,10 @@
 import { z } from 'zod'
-import { answersSchema, RULES_VERSION, STATEMENT_VERSION, shortText, workSchema } from './zasady'
+import {
+  formWorkSchema, groupAnswersSchema, partLabel, processGroups, processSummaries,
+  publicExclusions, validateGroupAnswers,
+} from './formularz'
+import type { PublicScope } from './formularz'
+import { answersSchema, normalizeSearch, RULES_VERSION, STATEMENT_VERSION, shortText, workSchema } from './zasady'
 import type { TaskId, Work } from './zasady'
 import copy from './teksty-pl.json' with { type: 'json' }
 
@@ -24,6 +29,7 @@ export interface Declaration extends Work {
   replacement: string | null
   demo: boolean
   url?: string
+  snapshot?: PublicScope
 }
 
 export interface DeclarationEvent {
@@ -34,6 +40,10 @@ export interface DeclarationEvent {
 
 export const numberSchema = z.string().regex(/^ZA-\d{4}-\d{4,15}$/, 'Podaj poprawny numer deklaracji.')
 
+export function normalizeRegistrySearch(value: string) {
+  return normalizeSearch(value).replace(/^za[ \u2010\u2011\u2013-]*(\d{4})[ \u2010\u2011\u2013-]*(\d{4,15})$/u, 'za-$1-$2')
+}
+
 export const issueSchema = z.strictObject({
   work: workSchema,
   answers: answersSchema,
@@ -41,6 +51,16 @@ export const issueSchema = z.strictObject({
   attempt: z.uuid(),
   statementVersion: z.literal(STATEMENT_VERSION).optional(),
   replaces: numberSchema.optional(),
+})
+
+export const formIssueSchema = z.strictObject({
+  form: formWorkSchema,
+  answers: groupAnswersSchema,
+  confirmed: issueSchema.shape.confirmed,
+  attempt: issueSchema.shape.attempt,
+  replaces: issueSchema.shape.replaces,
+}).superRefine(({ form, answers }, context) => {
+  validateGroupAnswers(processGroups(form), answers, context)
 })
 
 export const reasonSchema = z.strictObject({ reason: shortText(800, 'Podaj uzasadnienie.') })
@@ -104,6 +124,9 @@ export function formatDate(date: string) {
 
 export function declarationText(record: Declaration) {
   const text = copy.statement
+  const { snapshot } = record
+  const summaries = processSummaries(snapshot)
+  const excluded = publicExclusions(record)
   const lines = [
     'ZNAK AUTORA · OŚWIADCZENIE TWÓRCY',
     ...(record.demo ? ['Przykładowy wpis'] : []),
@@ -111,9 +134,19 @@ export function declarationText(record: Declaration) {
     `Tytuł: ${record.title}`,
     `${text.by}: ${record.name}`,
     `Rodzaj i wersja: ${record.kind} · ${record.version}`,
-    `${text.scope}: ${record.scope || text.whole}`,
-    ...(record.scope ? [`${text.exclude}: ${record.exclude}`] : []),
+    ...(snapshot ? [
+      ...(snapshot.subject ? [`Przedmiot deklaracji: ${snapshot.subject.label}`] : []),
+      ...(snapshot.subject ? (snapshot.included.length ? ['Obejmuje:'] : [])
+        : [`${text.scope}:${record.extent === 'all' ? ` ${text.whole}` : ''}`]),
+      ...snapshot.included.map(part => `- ${partLabel(part)}`),
+      ...(excluded.length ? [`${text.exclude}:`, ...excluded.map(label => `- ${label}`)] : []),
+      ...snapshot.details.map(detail => `${detail.label}: ${detail.value}`),
+    ] : [
+      `${text.scope}: ${record.scope || text.whole}`,
+      ...(record.scope ? [`${text.exclude}: ${record.exclude}`] : []),
+    ]),
     `Podpis na znaku: ${record.signature}`,
+    ...(summaries.length ? ['Jak powstały poszczególne części', ...summaries.map(item => `- ${item.label} — ${item.signature}`)] : []),
     `${copy.entry.published}: ${formatDate(record.issuedAt)} · Zasady ${record.rulesVersion || RULES_VERSION}`,
     ...(record.url ? [record.url] : []),
     '',

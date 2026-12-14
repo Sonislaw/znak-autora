@@ -6,6 +6,13 @@ import copy from '#shared/teksty-pl.json' with { type: 'json' }
 
 definePageMeta({ key: route => route.path })
 const route = useRoute()
+const router = useRouter()
+const fromRegistry = ref(false)
+onMounted(() => {
+  const state = router.options.history.state
+  fromRegistry.value = state.znakAutoraRegistryResult === true && typeof state.back === 'string'
+})
+const backLabel = computed(() => fromRegistry.value ? copy.entry.backToResults : copy.entry.back)
 const number = String(route.params.number)
 const { data, error, refresh, status } = await useFetch<{
   entry: Declaration
@@ -50,18 +57,24 @@ if (import.meta.server) {
       <p v-else role="alert">{{ missing ? copy.entry.missing : copy.entry.unavailable }}</p>
       <div class="flex flex-wrap gap-2">
         <UButton v-if="error && !missing" variant="outline" @click="refresh()">{{ copy.availability.retry }}</UButton>
-        <UButton to="/rejestr" variant="outline">{{ copy.entry.back }}</UButton>
+        <UButton :to="fromRegistry ? undefined : '/rejestr'" variant="outline" @click="fromRegistry && router.back()">{{ backLabel }}</UButton>
       </div>
     </div>
   </section>
   <section v-else-if="entry" class="wrap page-section max-w-[58rem]">
-    <NuxtLink to="/rejestr" class="text-link inline-flex items-center gap-2 text-sm"><UIcon name="i-lucide-arrow-left" /> {{ copy.entry.back }}</NuxtLink>
+    <NuxtLink v-slot="{ href, navigate }" to="/rejestr" custom>
+      <a :href="href ?? undefined" class="text-link inline-flex items-center gap-2 text-sm" @click.left.exact.prevent="fromRegistry ? router.back() : navigate()">
+        <UIcon name="i-lucide-arrow-left" /> {{ backLabel }}
+      </a>
+    </NuxtLink>
     <article class="paper mt-5">
       <div v-if="entry.status !== 'active'" class="status-panel mb-5" :data-status="entry.status">
         <p class="font-bold">{{ copy.entry.status }} · {{ statusLabel }}</p>
         <p class="mt-1 text-sm">{{ statusDescription }}</p>
       </div>
-      <p v-if="entry.demo" class="muted mb-4 text-sm"><strong class="mr-2 text-primary">Przykład</strong>{{ copy.entry.demo }}</p>
+      <p v-if="entry.demo" class="muted mb-4 text-sm">
+        <strong class="mr-2 text-primary">Przykład</strong> {{ copy.entry.demo }}
+      </p>
       <h1 class="page-title [overflow-wrap:anywhere]">{{ entry.title }}</h1>
       <p class="mt-6 break-words font-display text-2xl font-bold" :style="{ color: entry.tasks.length ? 'var(--ochre)' : 'var(--green)' }">{{ entry.signature }}</p>
       <MetrykaZnaku :entry="entry" class="mt-5" />

@@ -39,13 +39,24 @@ export function normalizeSearch(value: string) {
     .normalize('NFD').replace(/\p{M}/gu, '')
 }
 
+export function normalizeLine(value: string) {
+  return normalizeText(value.replace(/\s+/gu, ' ').replace(/\p{Surrogate}/gu, '�'))
+}
+
 export function shortText(limit: number, required = 'Uzupełnij to pole.') {
   return z.string().transform(normalizeText).pipe(
     z.string().min(1, required).max(limit, `Użyj najwyżej ${limit} znaków.`),
   )
 }
 
-const optionalText = (limit: number) => z.string().transform(normalizeText).pipe(
+function normalizePartList(value: string) {
+  return value.split(/\r\n|[\r\n\u2028\u2029]/u)
+    .map(line => normalizeText(line.replace(/\t/g, ' ')))
+    .filter(Boolean)
+    .join(', ')
+}
+
+const partListInput = (limit: number) => z.string().transform(normalizePartList).pipe(
   z.string().max(limit, `Użyj najwyżej ${limit} znaków.`),
 )
 
@@ -55,26 +66,58 @@ const workInput = z.strictObject({
   kind: z.enum(workKinds, { error: copy.validation.kind }),
   version: shortText(32, copy.validation.version),
   extent: z.enum(['all', 'part'], { error: copy.validation.extent }),
-  scope: optionalText(58).default(''),
-  exclude: optionalText(72).default(''),
+  scope: partListInput(58).default(''),
+  exclude: partListInput(72).default(''),
 })
 const scopeFields = z.object({
   extent: workInput.shape.extent, scope: workInput.shape.scope, exclude: workInput.shape.exclude,
 })
 const canCheckScope = ({ value }: { value: unknown }) => scopeFields.safeParse(value).success
+const listItems = (value: string) => value.split(/[,;]/u).map(item => item.trim()).filter(Boolean)
 
-export const workSchema = workInput
-  .refine(work => work.extent !== 'part' || Boolean(work.scope), {
+function sharedPart(included: string[], excluded: string[]) {
+  const key = (part: string) => part.toLocaleLowerCase('pl-PL')
+  const excludedKeys = new Set(excluded.map(key))
+  return included.find(part => excludedKeys.has(key(part)))
+}
+
+type WorkParts = { scope: string, exclude: string }
+
+function repeatedPart(work: WorkParts) {
+  return sharedPart(listItems(work.scope), listItems(work.exclude))
+}
+
+export function possibleRepeatedPart(work: WorkParts) {
+  const included = listItems(normalizePartList(work.scope))
+  const excluded = listItems(normalizePartList(work.exclude))
+  if (sharedPart(included, excluded)) return
+
+  const splitConjunctions = (parts: string[]) => parts.flatMap(part => part.split(/ (?:i|oraz) /iu))
+  return sharedPart(included, splitConjunctions(excluded)) ?? sharedPart(excluded, splitConjunctions(included))
+}
+
+const validatedWork = workInput
+  .refine(work => work.extent !== 'part' || listItems(work.scope).length > 0, {
     path: ['scope'], error: copy.validation.scope, when: canCheckScope,
   })
-  .refine(work => work.extent !== 'part' || Boolean(work.exclude), {
+  .refine(work => work.extent !== 'part' || listItems(work.exclude).length > 0, {
     path: ['exclude'], error: copy.validation.exclude, when: canCheckScope,
   })
-  .refine(work => work.extent !== 'part' || !work.scope
-    || work.scope.toLocaleLowerCase('pl-PL') !== work.exclude.toLocaleLowerCase('pl-PL'), {
-    path: ['exclude'], error: copy.validation.same, when: canCheckScope,
+  .refine(work => work.extent !== 'part' || !repeatedPart(work), {
+    path: ['exclude'],
+    when: canCheckScope,
+    error: issue => {
+      const part = repeatedPart(scopeFields.parse(issue.input))!
+      return copy.validation.overlap.replace('{part}', () => part)
+    },
   })
-  .transform(work => work.extent === 'all' ? { ...work, scope: '', exclude: '' } : work)
+
+export const workSchema = z.preprocess((value) => {
+  if (value && typeof value === 'object' && 'extent' in value && value.extent === 'all') {
+    return { ...value, scope: '', exclude: '' }
+  }
+  return value
+}, validatedWork)
 
 export type Work = z.output<typeof workSchema>
 

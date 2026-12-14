@@ -20,7 +20,7 @@ const links = computed(() => [
     <header class="site-header" @keydown.esc="menuOpen = false">
       <div class="wrap flex h-[4.75rem] items-center justify-between gap-5">
         <NuxtLink to="/" class="brand">
-          <img src="/znak-autora.svg" alt="" width="34" height="34">
+          <span class="brand-sygnet" aria-hidden="true" />
           <span>Znak Autora</span>
         </NuxtLink>
         <nav class="hidden items-center gap-6 lg:flex" aria-label="Menu główne">
@@ -48,7 +48,7 @@ const links = computed(() => [
     <footer class="site-footer">
       <div class="wrap flex flex-wrap items-center justify-between gap-4 py-8">
         <NuxtLink to="/" class="brand text-base">
-          <img src="/znak-autora.svg" alt="" width="26" height="26"> Znak Autora
+          <span class="brand-sygnet brand-sygnet-small" aria-hidden="true" /> Znak Autora
         </NuxtLink>
         <nav aria-label="Stopka" class="flex flex-wrap gap-5 text-sm">
           <NuxtLink class="nav-link" to="/zasady">Zasady 0.1</NuxtLink>
@@ -63,6 +63,9 @@ const links = computed(() => [
 .site-header { border-bottom: 1px solid var(--line); background: var(--paper); }
 .site-footer { border-top: 1px solid var(--line); background: var(--surface); }
 .brand { display: inline-flex; align-items: center; gap: .55rem; font-family: var(--font-display); font-weight: 700; font-size: 1.2rem; white-space: nowrap; }
+.brand-sygnet { flex: none; width: 44px; aspect-ratio: 574 / 298; background: url('/znak-autora.svg?v=2') center / contain no-repeat; }
+.brand-sygnet-small { width: 35px; }
+.dark .brand-sygnet { background-image: url('/znak-autora-bialy.svg'); }
 .nav-link { font-size: .91rem; font-weight: 700; color: var(--muted); }
 .nav-link:hover, .nav-link.router-link-exact-active { color: var(--green); }
 </style>
