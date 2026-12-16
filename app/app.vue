@@ -49,9 +49,12 @@ useSeoMeta({ title, description, ogTitle: title, ogDescription: description })
             fetchpriority="high"
           >
           <figcaption class="print-label">
-            <span class="print-label-mark">
-              <img src="/images/author-mark-white.svg" alt="" width="52" height="27">
-            </span>
+            <img
+              src="/images/author-mark-qr.svg"
+              alt="Kod QR do znakautora.pl z hasłem „Za tym dziełem stoi człowiek”"
+              width="888"
+              height="953"
+            >
             <span>Przykład oznaczenia pracy</span>
           </figcaption>
         </figure>
@@ -313,8 +316,7 @@ a img {
   position: absolute;
   inset-inline-end: clamp(0.75rem, 2.5vw, 2.25rem);
   inset-block-end: clamp(0.75rem, 2.5vw, 2.25rem);
-  display: flex;
-  align-items: stretch;
+  width: clamp(10rem, 15vw, 13rem);
   max-inline-size: calc(100% - 1.5rem);
   background: var(--label-paper);
   color: var(--ink);
@@ -323,19 +325,17 @@ a img {
   line-height: 1.3;
 }
 
-.print-label span {
-  display: flex;
-  align-items: center;
-  padding: 0.75rem;
-}
-
-.print-label-mark {
-  background: var(--brand-green);
-}
-
-.print-label-mark img {
-  width: 2.5rem;
+.print-label img {
+  display: block;
+  width: 100%;
   height: auto;
+}
+
+.print-label span {
+  display: block;
+  padding: 0.625rem 0.5rem;
+  text-align: center;
+  text-wrap: balance;
 }
 
 .details {
