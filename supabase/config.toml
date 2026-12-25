@@ -2,3 +2,8 @@ project_id = "znak-autora"
 
 [auth]
 site_url = "http://127.0.0.1:3000"
+
+# The Edge Function checks the server-only apikey with withSupabase.
+# Modern Supabase secret keys are not user JWTs.
+[functions.registry-mail]
+verify_jwt = false

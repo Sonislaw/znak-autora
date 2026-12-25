@@ -6,5 +6,9 @@ export async function testDatabase() {
   const migration = new URL('../../supabase/migrations/20261224120000_author_registry.sql', import.meta.url)
   await db.exec('create role anon; create role authenticated; create role service_role;')
   await db.exec(await readFile(migration, 'utf8'))
+  await db.exec(await readFile(new URL('../../supabase/migrations/20261225183000_email_ownership.sql', import.meta.url), 'utf8'))
+  await db.exec(await readFile(new URL('../../supabase/migrations/20261225191500_remove_edit_link_requests.sql', import.meta.url), 'utf8'))
+  await db.exec(await readFile(new URL('../../supabase/migrations/20261225193000_persistent_private_editing.sql', import.meta.url), 'utf8'))
+  await db.exec(await readFile(new URL('../../supabase/migrations/20261225194400_website_category.sql', import.meta.url), 'utf8'))
   return db
 }

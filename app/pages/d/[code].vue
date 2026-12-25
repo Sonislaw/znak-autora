@@ -10,12 +10,17 @@ const url = new URL('/d/' + code, siteUrl).href
 const { data: entry, error, refresh } = await useFetch<Declaration>('/api/registry/' + encodeURIComponent(code))
 const published = useState<string>('published-code', () => '')
 const showSuccess = published.value === code
+const updated = useState<string>('updated-code', () => '')
+const showUpdated = updated.value === code
 const copied = ref(false)
 const manualCopy = ref(false)
 const missing = computed(() => error.value?.statusCode === 404)
 const request = useRequestEvent()
 if (request && error.value) setResponseStatus(request, missing.value ? 404 : 503)
-onMounted(() => { published.value = '' })
+onMounted(() => {
+  published.value = ''
+  updated.value = ''
+})
 useSeoMeta({
   title: () => entry.value ? entry.value.title + ' · ' + entry.value.author : pl.entry.heading,
   ogTitle: () => entry.value?.title,
@@ -41,6 +46,7 @@ async function copyLink() {
     <div v-if="entry" class="with-aside detail">
       <article>
         <p v-if="showSuccess" class="success" role="status">{{ pl.form.saved }}</p>
+        <p v-if="showUpdated" class="success" role="status">{{ pl.owner.updated }}</p>
         <p class="eyebrow">{{ pl.entry.heading }}</p>
         <h1>{{ entry.title }}</h1>
         <p class="byline">{{ entry.author }}</p>
@@ -63,6 +69,9 @@ async function copyLink() {
           <span aria-live="polite">{{ copied ? pl.entry.copied : pl.entry.copy }}</span>
         </button>
         <input v-if="manualCopy" readonly :value="url" :aria-label="pl.entry.copy" @focus="($event.target as HTMLInputElement).select()">
+        <p class="report-link fine">
+          <NuxtLink class="text-link" to="/regulamin#zgloszenia">{{ pl.legal.report }}</NuxtLink>
+        </p>
       </article>
       <MarkDownloads :code="entry.code" />
     </div>

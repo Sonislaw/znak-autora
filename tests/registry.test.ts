@@ -1,57 +1,178 @@
 import { beforeAll, afterAll, expect, it } from 'vitest'
+import { randomBytes } from 'node:crypto'
 import type { PGlite } from '@electric-sql/pglite'
 import { testDatabase } from './support/database.mjs'
+import { categories, termsVersion } from '../shared/registry'
 
 let db: PGlite
-beforeAll(async () => { db = await testDatabase() }, 20000)
+beforeAll(async () => { db = await testDatabase() }, 30000)
 afterAll(async () => { await db.close() })
 
-const insert = 'select public.za_publish($1,$2,$3,$4,$5,$6,$7,$8,$9) as code'
-function sample() {
-  return [crypto.randomUUID(), 'A. Printer', 'private@example.org', 'Art print', 'grafika', '', '', 'assisted', true]
+function key() {
+  return randomBytes(32).toString('hex')
+}
+function example() {
+  return {
+    form: {
+      requestId: crypto.randomUUID(), author: 'A. Printer', email: key().slice(0, 10) + '@example.org',
+      title: 'Art print', category: 'grafika', description: '', link: '', method: 'assisted', consent: true, termsAccepted: true, termsVersion,
+    },
+    verify: key(), edit: key(),
+  }
+}
+async function rpc(name: string, input: object) {
+  const { rows } = await db.query<{ result: Record<string, string | boolean> }>(
+    'select public.za_' + name + '($1) as result', [JSON.stringify(input)],
+  )
+  return rows[0]!.result
+}
+async function search(code: string) {
+  const { rows } = await db.query<{ result: { total: number, items: object[] } }>(
+    "select public.za_search('','',1,$1) as result", [code],
+  )
+  return rows[0]!.result
+}
+async function submit(data = example()) {
+  await db.exec('set role service_role')
+  const result = await rpc('submit', data)
+  return String(result.code)
+}
+async function publish(data = example()) {
+  const code = await submit(data)
+  await rpc('confirm', { digest: data.verify, purpose: 'activate' })
+  return code
 }
 
-it('limits publication to the server and excludes private fields from public results', async () => {
-  const data = sample()
-  await db.exec('set role anon')
-  await expect(db.query(insert, data)).rejects.toMatchObject({ code: '42501' })
-  await expect(db.query('select email from author_registry.declarations')).rejects.toMatchObject({ code: '42501' })
-  await db.exec('set role service_role')
-  const { rows } = await db.query<{ code: string }>(insert, data)
-  const code = rows[0]!.code
+it('keeps new declarations private, makes confirmation single-use and enforces idempotency', async () => {
+  const data = example()
+  const code = await submit(data)
   expect(code).toMatch(/^ZA-[0-9A-F]{12}$/)
-  expect((await db.query(insert, data)).rows).toEqual(rows)
-  data[3] = 'Changed title'
-  await expect(db.query(insert, data)).rejects.toMatchObject({ code: 'PT409' })
-
+  expect(await rpc('submit', data)).toEqual({ send: false })
+  await expect(rpc('submit', { ...data, form: { ...data.form, title: 'Other' } })).rejects.toMatchObject({ code: 'PT409' })
+  expect((await search(code)).total).toBe(0)
+  await expect(rpc('open', { digest: data.edit })).rejects.toMatchObject({ code: 'PT410' })
+  await expect(rpc('confirm', { digest: data.verify, purpose: 'transfer' })).rejects.toMatchObject({ code: 'PT410' })
+  const confirm = { digest: data.verify, purpose: 'activate' }
+  expect(await rpc('confirm', confirm)).toEqual({ code })
+  await expect(rpc('confirm', confirm)).rejects.toMatchObject({ code: 'PT410' })
   await db.exec('set role anon')
-  const results = await db.query<{ result: { total: number, items: object[] } }>(
-    "select public.za_search('printer','grafika',1,$1) as result", [code],
-  )
-  const { total, items } = results.rows[0]!.result
+  const { total, items } = await search(code)
   expect(total).toBe(1)
-  expect(items[0]).toMatchObject({ title: 'Art print', code })
-  expect(items[0]).not.toHaveProperty('email')
-  expect(items[0]).not.toHaveProperty('request_id')
+  expect(Object.keys(items[0]!).sort()).toEqual(['author','category','code','description','link','method','published_at','title'])
+  await db.exec('reset role')
+  const saved = await db.query('select terms_version, accepted_at is not null as accepted, verified_at is not null as verified from author_registry.declarations where code = $1', [code])
+  expect(saved.rows[0]).toMatchObject({ terms_version: termsVersion, accepted: true, verified: true })
+})
+
+it('allows only server access to private operations and removes the old publication path', async () => {
+  for (const role of ['anon', 'authenticated']) {
+    await db.exec('set role ' + role)
+    for (const operation of ['submit','confirm','open','save','delete','discard']) {
+      await expect(rpc(operation, {})).rejects.toMatchObject({ code: '42501' })
+    }
+    await expect(db.query('select email from author_registry.declarations')).rejects.toMatchObject({ code: '42501' })
+    await expect(db.query('select * from author_registry.links')).rejects.toMatchObject({ code: '42501' })
+  }
+  await db.exec('reset role')
+  expect((await db.query("select count(*)::int as n from pg_proc where proname in ('za_publish','za_recover')")).rows[0]).toEqual({ n: 0 })
+})
+
+it('publishes and filters every category offered by the declaration form', async () => {
+  for (const category of categories) {
+    const data = example()
+    data.form.category = category
+    const code = await publish(data)
+    const result = await db.query("select public.za_search($1, $2, 1) as result", [code, category])
+    expect(result.rows[0]).toMatchObject({ result: { total: 1, items: [{ code, category }] } })
+  }
 })
 
 it('rejects missing consent and unsupported values at the database boundary', async () => {
-  await db.exec('set role service_role')
-  for (const [index, value] of [[8, false], [4, 'unknown'], [6, 'javascript:void(0)'], [7, 'unknown']] as const) {
-    const data = sample()
-    data[index] = value
-    await expect(db.query(insert, data)).rejects.toMatchObject({ code: 'PT422' })
+  for (const patch of [{ consent: false }, { termsAccepted: false }, { termsVersion: 'old' }, { category: 'unknown' }, { link: 'javascript:void(0)' }, { method: 'bad' }]) {
+    const data = example()
+    await expect(submit({ ...data, form: { ...data.form, ...patch } })).rejects.toMatchObject({ code: 'PT422' })
+  }
+})
+
+it('returns only public fields and rejects attempts to change the verified address', async () => {
+  const data = example()
+  const code = await publish(data)
+  const { email, requestId, ...form } = data.form
+  const digest = data.edit
+  const entry = await rpc('open', { digest })
+  expect(Object.keys(entry).sort()).toEqual(['author','category','code','description','link','method','title'])
+  const replacement = 'another@example.org'
+  for (const input of [{ form: { ...form, email: replacement } }, { form, email: replacement }, { form: { ...form, email: null } }]) {
+    await expect(rpc('save', { digest, ...input })).rejects.toMatchObject({ code: 'PT422' })
+  }
+  await expect(rpc('confirm', { digest, purpose: 'transfer' })).rejects.toMatchObject({ code: 'PT410' })
+  await expect(rpc('save', { digest: data.verify, form })).rejects.toMatchObject({ code: 'PT410' })
+  await expect(rpc('save', { digest, form: { ...form, termsAccepted: false } })).rejects.toMatchObject({ code: 'PT422' })
+  expect(await rpc('save', { digest, form: { ...form, title: 'After verification' } })).toEqual({ code })
+  await db.exec('reset role')
+  const row = await db.query('select email, title from author_registry.declarations where request_id=$1', [requestId])
+  expect(row.rows).toEqual([{ email, title: 'After verification' }])
+})
+
+it('expires unpublished records and retains the private link indefinitely after activation', async () => {
+  const pending = example()
+  await submit(pending)
+  const live = example()
+  const code = await publish(live)
+  await db.exec('reset role')
+  await db.query("update author_registry.links set expires_at=now()-interval '1 minute' where owner_id=$1", [pending.form.requestId])
+  await db.query("update author_registry.declarations set submitted_at=now()-interval '25 hours' where request_id in ($1,$2)", [live.form.requestId,pending.form.requestId])
+  await expect(rpc('confirm', { digest: pending.verify, purpose: 'activate' })).rejects.toMatchObject({ code: 'PT410' })
+  await db.exec('select author_registry.cleanup()')
+  expect((await db.query('select * from author_registry.declarations where request_id=$1', [pending.form.requestId])).rows).toEqual([])
+  const links = await db.query('select digest, purpose, isfinite(expires_at) as finite from author_registry.links where owner_id=$1', [live.form.requestId])
+  expect(links.rows).toEqual([{ digest: live.edit, purpose: 'edit', finite: false }])
+  expect(await rpc('open', { digest: live.edit })).toMatchObject({ code })
+  expect((await search(code)).total).toBe(1)
+})
+
+it('limits messages to one mailbox even across Gmail aliases', async () => {
+  for (let i = 0; i < 5; i++) {
+    const item = example()
+    item.form.email = 'example+' + i + '@gmail.com'
+    await submit(item)
+  }
+  const last = example()
+  last.form.email = 'Ex.ample@googlemail.com'
+  await expect(submit(last)).rejects.toMatchObject({ code: 'PT429' })
+})
+
+it('reuses one private link across saves and revokes it on deletion without permitting recovery', async () => {
+  const data = example()
+  const code = await publish(data)
+  const digest = data.edit
+  const { email, requestId, ...form } = data.form
+  const current = (await search(code)).items[0]!
+  expect(await rpc('open', { digest })).toEqual(await rpc('open', { digest }))
+  for (const title of ['First edit', 'Second edit']) {
+    expect(await rpc('save', { digest, form: { ...form, title } })).toEqual({ code })
+    expect((await search(code)).items[0]).toEqual({ ...current, title })
+    expect(await rpc('open', { digest })).toMatchObject({ title, code })
+  }
+  await expect(rpc('recover', { code, email, edit: key() })).rejects.toMatchObject({ code: '42883' })
+  await expect(rpc('delete', { digest, code: 'wrong' })).rejects.toMatchObject({ code: 'PT422' })
+  expect(await rpc('delete', { digest, code })).toEqual({ deleted: true })
+  expect((await search(code)).total).toBe(0)
+  for (const op of ['open', 'save', 'delete']) {
+    await expect(rpc(op, { digest, code, form })).rejects.toMatchObject({ code: 'PT410' })
+  }
+  await db.exec('reset role')
+  for (const table of ['links', 'mail_quota']) {
+    expect((await db.query('select * from author_registry.' + table + ' where owner_id=$1', [requestId])).rows).toEqual([])
   }
 })
 
 it('paginates without overlapping entries and searches author, title and code literally', async () => {
-  await db.exec('set role service_role')
   for (let i = 1; i <= 13; i++) {
-    const data = sample()
-    data[2] = 'sample' + i + '@example.org'
-    data[3] = 'Unique series % ' + i
-    data[4] = 'fotografia'
-    await db.query(insert, data)
+    const data = example()
+    data.form.title = 'Unique series % ' + i
+    data.form.category = 'fotografia'
+    await publish(data)
   }
   await db.exec('set role anon')
   async function search(term: string, page = 1) {

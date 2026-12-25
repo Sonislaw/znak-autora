@@ -1,1 +1,4 @@
-export default defineEventHandler(event => findDeclaration(event))
+export default defineEventHandler((event) => {
+  setHeader(event, 'Cache-Control', 'no-store')
+  return findDeclaration(event)
+})

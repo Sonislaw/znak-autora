@@ -68,11 +68,15 @@ useSeoMeta({
           <h2>{{ pl.project }}</h2>
           <NuxtLink to="/o-projekcie">{{ pl.about }}</NuxtLink>
           <NuxtLink to="/rejestr">{{ pl.publicRegistry }}</NuxtLink>
+          <NuxtLink to="/regulamin">{{ pl.legal.termsTitle }}</NuxtLink>
+          <NuxtLink to="/polityka-prywatnosci">{{ pl.legal.privacyTitle }}</NuxtLink>
         </div>
         <div class="footer-links">
           <h2>{{ pl.forAuthors }}</h2>
           <NuxtLink to="/deklaracja">{{ pl.declare }}</NuxtLink>
           <NuxtLink to="/o-projekcie#pytania">{{ pl.faq }}</NuxtLink>
+          <NuxtLink to="/regulamin#zgloszenia">{{ pl.legal.report }}</NuxtLink>
+          <a :href="'mailto:' + pl.legal.email">{{ pl.legal.email }}</a>
         </div>
       </div>
       <div class="copyright">© {{ year }} {{ pl.name }} · znakautora.pl</div>
