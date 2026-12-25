@@ -2,13 +2,13 @@
 
 A creator should be able to publish a declaration without signing up or paying, receive a stable public link and download a personalized QR mark. A reader should be able to scan the mark or look up the declaration in the registry. The creator is responsible for the statement. Show this alongside each record.
 
-Use the [visual reference](https://authored-work-registry.lovable.app/), its [form](https://authored-work-registry.lovable.app/deklaracja) and [registry](https://authored-work-registry.lovable.app/rejestr) for structure and interaction. Keep the supplied ZA artwork and Polish user experience. The deployment target is the existing [Cloudflare Worker](https://znak-autora.moje-miasto-to-trojmiasto.workers.dev/).
+Use the [visual reference](https://authored-work-registry.lovable.app/), its [form](https://authored-work-registry.lovable.app/deklaracja) and [registry](https://authored-work-registry.lovable.app/rejestr) for structure and interaction. Keep the supplied ZA artwork and Polish user experience. The existing Cloudflare Worker serves [znakautora.pl](https://znakautora.pl/).
 
 ## Release baseline for the next agent
 
-The 24 December 2026 release runs on Worker version `8732b91e-cbaa-4159-8293-40a398e13561` with Supabase migration `20261224120000`. The previous Worker version was `d2289777-7974-4c3f-93f2-680b200c8369`. Check the live deployment history before any later rollback.
+The 25 December 2026 release runs on Worker version `f47de51e-58f7-4846-81ca-87c5e2e2f683` with Supabase migration `20261224120000`. The previous Worker version was `50dfab3c-22fd-4f7b-949e-711799f6bc76`. Check the live deployment history before any later rollback.
 
-Type checking, Stylelint, three database tests and four Playwright tests passed. A production form submission was retrieved by code and category in a separate mobile browser session. Both SVG and PNG decoded to the same working production URL. The public response excluded the contact email. The synthetic entry was removed and its database count, registry search and detail URL were checked again. Physical print scanning remains untested.
+Type checking, Stylelint, three database tests and six Playwright tests passed. Production checks confirmed that the previous Worker links redirect to the matching pages on `https://znakautora.pl`, preserving query parameters. For both existing declarations, the copied link, canonical URL, Open Graph URL and decoded SVG and PNG downloads matched the new address. These checks used public reads only. Physical print scanning remains untested.
 
 All seven work packages below are implemented for this release. Use their acceptance checks when extending the corresponding files.
 
@@ -84,7 +84,7 @@ The confirmed project is `akthmadsoxlajpzrzgeo` (Znak Autora). Verify the name a
 ## 6. Produce scannable marks
 
 - Package the original SVG as a Nitro server asset. Decode the byte array that the production Worker returns. Preserve the SVG view box, central white disc, ZA paths, caption outlines, quiet zone, rounded finder corners and black-on-white palette.
-- In `server/utils/mark.ts`, use `qrcode-generator` with high error correction. Encode the canonical HTTPS origin plus `/d/{code}`. Use `NUXT_PUBLIC_SITE_URL` for the origin, defaulting to the specified Worker. Keep previously printed URLs operational when changing domains.
+- In `server/utils/mark.ts`, use `qrcode-generator` with high error correction. Encode the canonical HTTPS origin plus `/d/{code}`. The production origin defaults to `https://znakautora.pl`. Override it with `NUXT_PUBLIC_SITE_URL` for isolated tests. Keep the previous Worker hostname active so printed links can redirect to the matching declaration.
 - Replace the variable QR matrix within the original drawing area. Longer URLs need more modules. Keep the original label proportions and artwork. Test against the decoded URL for each record.
 - Offer SVG and a 1776 × 1906 PNG rendered in the browser. Check both downloads with jsQR and pngjs, including the production-length hostname. Check the visible mark at phone width. Use a physical test print before committing to a print run.
 
@@ -105,7 +105,7 @@ Vitest exercises PostgreSQL permissions, validation, retries and pagination in P
 
 1. Check `wrangler whoami`, the target Worker name `znak-autora`, the previous deployment version, asset directory and `PUBLISH_LIMIT` binding. Inspect the built client for accidental server key exposure.
 2. Provision the three Supabase bindings from a trusted source. Supply only those keys to Wrangler. Use `corepack pnpm deploy:worker` for releases with existing bindings. Keep the prior version ID for recovery.
-3. Check all public pages and the API on the [production URL](https://znak-autora.moje-miasto-to-trojmiasto.workers.dev/). Publish one identifiable synthetic entry, query it by exact code in a fresh browser, confirm the absence of private data, decode both downloads and open the URL. Remove only the synthetic row, matching both its code and unique test identity. Confirm that the row is gone.
+3. Check all public pages and the API on the [production URL](https://znakautora.pl/). Publish one identifiable synthetic entry, query it by exact code in a fresh browser, confirm the absence of private data, decode both downloads and open the URL. Remove only the synthetic row, matching both its code and unique test identity. Confirm that the row is gone.
 4. Record the deployment ID, migration version, test counts and any unverified acceptance checks in the handoff. If a release breaks production, use the previous Worker version for rollback. Preserve published declarations and use a forward migration for database corrections.
 
 ## Illustration source

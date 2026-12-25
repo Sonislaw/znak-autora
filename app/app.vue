@@ -1,6 +1,8 @@
 <script setup lang="ts">
 const { pl } = useAppConfig()
 const route = useRoute()
+const origin = new URL(useRuntimeConfig().public.siteUrl).origin
+const pageUrl = computed(() => origin + route.path)
 const menuOpen = ref(false)
 const menuButton = ref<HTMLButtonElement>()
 const year = new Date().getFullYear()
@@ -14,9 +16,13 @@ function closeMenu() {
   }
 }
 
-useHead({ titleTemplate: title => title ? title + ' | ' + pl.name : pl.name })
+useHead({
+  titleTemplate: title => title ? title + ' | ' + pl.name : pl.name,
+  link: [{ rel: 'canonical', href: pageUrl }],
+})
 useSeoMeta({
   description: pl.description,
+  ogUrl: pageUrl,
   ogSiteName: pl.name,
   ogLocale: 'pl_PL',
   ogType: 'website',

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 const props = defineProps<{ code: string }>()
 const { pl } = useAppConfig()
-const source = '/api/marks/' + props.code
+// A cached mark from before a domain change may still encode the previous URL.
+const site = new URL(useRuntimeConfig().public.siteUrl)
+const source = '/api/marks/' + props.code + '?site=' + encodeURIComponent(site.origin)
 const image = ref<HTMLImageElement>()
 const failed = ref(false)
 const converting = ref(false)
@@ -48,7 +50,7 @@ function retry() {
       <button type="button" class="button compact" @click="retry">{{ pl.listing.retry }}</button>
     </template>
     <template v-else>
-      <img ref="image" :src="attempt ? source + '?v=' + attempt : source" :alt="pl.entry.badge + ' ' + code" width="260" height="279" @error="failed = true">
+      <img ref="image" :src="attempt ? source + '&v=' + attempt : source" :alt="pl.entry.badge + ' ' + code" width="260" height="279" @error="failed = true">
       <p>{{ pl.entry.svgHelp }}</p>
       <div class="downloads">
         <a class="button compact" :href="source" :download="code + '.svg'">{{ pl.entry.download }} SVG</a>

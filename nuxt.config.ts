@@ -8,6 +8,7 @@ const workerConfig = {
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-12',
   modules: ['@nuxt/ui'],
+  ui: { colorMode: false },
   css: [
     '@fontsource-variable/cormorant-garamond',
     '@fontsource-variable/cormorant-garamond/wght-italic.css',
@@ -26,7 +27,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     supabaseSecretKey: '',
     public: {
-      siteUrl: 'https://znak-autora.moje-miasto-to-trojmiasto.workers.dev',
+      siteUrl: 'https://znakautora.pl',
       supabaseUrl: '',
       supabasePublishableKey: '',
     },
@@ -47,6 +48,7 @@ export default defineNuxtConfig({
   app: {
     head: {
       htmlAttrs: { lang: 'pl' },
+      meta: [{ name: 'color-scheme', content: 'only light' }],
       link: [{ rel: 'icon', href: '/images/author-mark-green.svg', type: 'image/svg+xml' }],
     },
   },

@@ -23,6 +23,8 @@ test('publish, rediscover the work and decode its downloads', async ({ page, bas
   const entryUrl = page.url()
   const code = entryUrl.split('/').pop()!
   await expect(page.locator('h1')).toHaveText(title)
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', entryUrl)
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', entryUrl)
   await expect(page.locator('.success')).toBeVisible()
   expect(await page.content()).not.toContain(email)
   const details = await page.request.get('/api/registry/' + code)
@@ -65,11 +67,29 @@ test('publish, rediscover the work and decode its downloads', async ({ page, bas
   await expect(page.locator('.success')).toHaveCount(0)
 })
 
-test('loads the main navigation, FAQ and a genuine 404 at mobile and desktop widths', async ({ page }) => {
+test('preserves the original palette with automatic darkening enabled', async ({ page }) => {
+  const session = await page.context().newCDPSession(page)
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto('/deklaracja')
+  const intro = page.locator('.page-intro')
+  const light = await intro.screenshot()
+
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await session.send('Emulation.setAutoDarkModeOverride', { enabled: true })
+  await page.reload()
+  await expect(page.locator('html')).not.toHaveClass(/\bdark\b/)
+  await expect(page.locator('#author')).toHaveCSS('color-scheme', /^(only light|light only)$/)
+  const dark = await intro.screenshot()
+  expect(dark.equals(light)).toBe(true)
+})
+
+test('loads the main navigation, FAQ and a genuine 404 at mobile and desktop widths', async ({ page, baseURL }) => {
   await page.goto('/')
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', baseURL + '/')
   const menu = page.locator('.menu-button')
   if (await menu.isVisible()) await menu.click()
   await page.locator('header a[href="/o-projekcie"]').click()
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', baseURL + '/o-projekcie')
   const first = page.locator('details').first()
   await first.locator('summary').click()
   await expect(first.locator('p')).toBeVisible()

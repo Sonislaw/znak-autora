@@ -14,6 +14,7 @@
   --gutter: clamp(1.25rem, 5vw, 4rem);
   --section: clamp(4rem, 7vw, 7rem);
 
+  color-scheme: only light;
   color: var(--ink);
   background: var(--paper);
   font: 400 100% / 1.65 var(--sans);
