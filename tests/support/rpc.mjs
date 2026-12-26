@@ -3,7 +3,7 @@ import { testDatabase } from './database.mjs'
 
 const db = await testDatabase()
 const mail = []
-const allowed = new Set(['za_submit', 'za_confirm', 'za_open', 'za_save', 'za_delete', 'za_discard', 'za_search'])
+const allowed = new Set(['za_submit', 'za_confirm', 'za_open', 'za_save', 'za_delete', 'za_discard', 'za_search', 'za_resend', 'za_report'])
 
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://127.0.0.1:3976')
@@ -21,6 +21,7 @@ const server = createServer(async (req, res) => {
     for await (const chunk of req) raw += chunk
     const input = JSON.parse(raw)
     if (sending) {
+      if (input.email.startsWith('retry-') && mail.some(item => item.email === input.email)) return res.writeHead(502).end()
       if (input.email.startsWith('reject-')) return res.writeHead(502).end()
       mail.push(input)
       return respond({ sent: true })

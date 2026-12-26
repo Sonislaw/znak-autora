@@ -2,7 +2,7 @@ import { beforeAll, afterAll, expect, it } from 'vitest'
 import { randomBytes } from 'node:crypto'
 import type { PGlite } from '@electric-sql/pglite'
 import { testDatabase } from './support/database.mjs'
-import { categories, termsVersion } from '../shared/registry'
+import { categories, descriptionLimit, entryCount, termsVersion } from '../shared/registry'
 
 let db: PGlite
 beforeAll(async () => { db = await testDatabase() }, 30000)
@@ -17,7 +17,7 @@ function example() {
       requestId: crypto.randomUUID(), author: 'A. Printer', email: key().slice(0, 10) + '@example.org',
       title: 'Art print', category: 'grafika', description: '', link: '', method: 'assisted', consent: true, termsAccepted: true, termsVersion,
     },
-    verify: key(), edit: key(),
+    verify: key(), edit: key(), seed: key(),
   }
 }
 async function rpc(name: string, input: object) {
@@ -67,10 +67,11 @@ it('keeps new declarations private, makes confirmation single-use and enforces i
 it('allows only server access to private operations and removes the old publication path', async () => {
   for (const role of ['anon', 'authenticated']) {
     await db.exec('set role ' + role)
-    for (const operation of ['submit','confirm','open','save','delete','discard']) {
+    for (const operation of ['submit','confirm','open','save','delete','discard','resend','report']) {
       await expect(rpc(operation, {})).rejects.toMatchObject({ code: '42501' })
     }
     await expect(db.query('select email from author_registry.declarations')).rejects.toMatchObject({ code: '42501' })
+    await expect(db.query('select * from author_registry.reports')).rejects.toMatchObject({ code: '42501' })
     await expect(db.query('select * from author_registry.links')).rejects.toMatchObject({ code: '42501' })
   }
   await db.exec('reset role')
@@ -122,6 +123,7 @@ it('expires unpublished records and retains the private link indefinitely after 
   await db.exec('reset role')
   await db.query("update author_registry.links set expires_at=now()-interval '1 minute' where owner_id=$1", [pending.form.requestId])
   await db.query("update author_registry.declarations set submitted_at=now()-interval '25 hours' where request_id in ($1,$2)", [live.form.requestId,pending.form.requestId])
+  await expect(rpc('resend', { requestId: pending.form.requestId })).rejects.toMatchObject({ code: 'PT410' })
   await expect(rpc('confirm', { digest: pending.verify, purpose: 'activate' })).rejects.toMatchObject({ code: 'PT410' })
   await db.exec('select author_registry.cleanup()')
   expect((await db.query('select * from author_registry.declarations where request_id=$1', [pending.form.requestId])).rows).toEqual([])
@@ -188,4 +190,70 @@ it('paginates without overlapping entries and searches author, title and code li
   expect(new Set([...first, ...second].map(entry => entry.code)).size).toBe(13)
   expect(await search(first[0]!.code.toLowerCase())).toEqual([first[0]])
   expect(await search('_')).toEqual([])
+})
+
+it('inflects the Polish registry count, including teens and composite numbers', () => {
+  for (const n of [0, 5, 11, 12, 13, 14, 21, 25, 100, 101, 112, 214]) expect(entryCount(n)).toBe(n + ' wpisów')
+  for (const n of [2, 3, 4, 22, 23, 24, 102, 123]) expect(entryCount(n)).toBe(n + ' wpisy')
+  expect(entryCount(1)).toBe('1 wpis')
+})
+
+it('allows a full story and enforces the description limit on publication and editing', async () => {
+  const data = example()
+  data.form.description = 'A'.repeat(descriptionLimit)
+  const code = await publish(data)
+  expect((await search(code)).items[0]).toMatchObject({ description: data.form.description })
+  const { email, requestId, ...form } = data.form
+  const description = data.form.description + '!'
+  await expect(rpc('save', { digest: data.edit, form: { ...form, description } })).rejects.toMatchObject({ code: 'PT422' })
+  const other = example()
+  other.form.description = description
+  await expect(submit(other)).rejects.toMatchObject({ code: 'PT422' })
+})
+
+it('resends only a pending declaration to its original address with the original expiry and links', async () => {
+  const data = example()
+  const code = await submit(data)
+  const requestId = data.form.requestId
+  await db.exec('reset role')
+  const ticket = async () => (await db.query('select digest,next_edit,delivery_seed,expires_at::text from author_registry.links where owner_id=$1', [requestId])).rows
+  const before = await ticket()
+  await db.exec('set role service_role')
+  await expect(rpc('resend', { requestId: crypto.randomUUID() })).rejects.toMatchObject({ code: 'PT410' })
+  expect(await rpc('resend', { requestId, email: 'different@example.org' })).toEqual({
+    code, email: data.form.email, seed: data.seed, verify: data.verify, edit: data.edit,
+  })
+  await expect(rpc('resend', { requestId })).rejects.toMatchObject({ code: 'PT429' })
+  await db.exec('reset role')
+  expect(await ticket()).toEqual(before)
+  await db.exec('set role service_role')
+  expect(await rpc('confirm', { digest: data.verify, purpose: 'activate' })).toEqual({ code })
+  await expect(rpc('resend', { requestId })).rejects.toMatchObject({ code: 'PT410' })
+  expect(await rpc('open', { digest: data.edit })).toMatchObject({ code })
+  await db.exec('reset role')
+  expect(await ticket()).toEqual([{ digest: data.edit, delivery_seed: null, next_edit: null, expires_at: 'infinity' }])
+})
+
+it('accepts private reports once per request only for a published declaration', async () => {
+  const data = example()
+  const code = await submit(data)
+  const form = {
+    requestId: crypto.randomUUID(), code, details: 'Incorrect attribution', name: 'Reporter',
+    email: 'reporter@example.org', goodFaith: true,
+  }
+  await expect(rpc('report', form)).rejects.toMatchObject({ code: 'PT410' })
+  await rpc('confirm', { digest: data.verify, purpose: 'activate' })
+  for (const invalid of [{ goodFaith: false }, { details: '   ' }, { email: 'invalid' }]) {
+    await expect(rpc('report', { ...form, ...invalid })).rejects.toMatchObject({ code: 'PT422' })
+  }
+  const receipt = await rpc('report', form)
+  expect(receipt).toEqual({ id: expect.any(String), notify: true })
+  expect(await rpc('report', form)).toEqual({ id: receipt.id, notify: false })
+  await expect(rpc('report', { ...form, details: 'Another issue' })).rejects.toMatchObject({ code: 'PT409' })
+  expect(await rpc('report', { ...form, requestId: crypto.randomUUID(), name: '', email: '' })).toMatchObject({ notify: true })
+  expect(JSON.stringify(await search(code))).not.toContain(form.details)
+  expect(JSON.stringify(await rpc('open', { digest: data.edit }))).not.toContain(form.email)
+  await db.exec('reset role')
+  const stored = await db.query('select code, details, email from author_registry.reports where id=$1', [receipt.id])
+  expect(stored.rows).toEqual([{ code, details: form.details, email: form.email }])
 })

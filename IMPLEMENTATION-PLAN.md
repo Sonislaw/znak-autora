@@ -6,9 +6,9 @@ Use the [visual reference](https://authored-work-registry.lovable.app/), its [fo
 
 ## Release baseline for the next agent
 
-The 25 December 2026 release runs on Worker version `a17de534-ebc9-4a70-82ed-89618611fdef`, Edge Function `registry-mail` v1, and Supabase migrations through `20261225194400`. The previous Worker version `87e1542d-ca1f-4d90-a8f4-dd957fea0545` supports the same database schema and includes the older wording about edit link duration.
+The 26 December 2026 release runs on Worker version `5cad9b3a-3118-495c-91c7-8921a2b3c953`, Edge Function `registry-mail` v2 and migrations through `20261226090000`. The previous Worker version `3ade8c7c-89b4-4e7f-8404-394aab082f97` displayed examples in a static grid. Preserve all fifteen in a rollback if records use any of the new values.
 
-Type checking, Stylelint, nine database tests and twelve Playwright tests passed. A production database test verified website publication, category changes and filtering inside a transaction that was rolled back. A rolled-back production database check confirmed two successive saves with the same link, rejection of an email change and revocation on deletion. The live API rejects the old address-change action and email fields in edits. The owner requested a one-time purge of the two published declarations. It was executed separately from schema migrations. Production checks confirmed zero records, no remaining access tokens or quota rows, and HTTP 404 for both former declaration pages, public API records and marks. Do not repeat this purge on deployment.
+Type checking, Stylelint, thirteen Vitest checks and twenty-eight Playwright tests passed. Desktop and mobile tests verify the exact category order across forms, filters and examples. They also cover carousel navigation and touch gestures, the media page, its social metadata, clipboard access, manual selection and all six downloads. A rolled-back transaction on the production database verified editing and filtering all fifteen categories, plus rejection of an unknown category. Keep editorial changes to individual records separate from schema migrations.
 
 The operator supplied the contact address and described the initiative as private, non-commercial and independent. The terms and privacy notice reflect [GDPR Articles 6 and 13–22](https://eur-lex.europa.eu/eli/reg/2016/679/oj?locale=PL) and the [Polish law on electronically supplied services, Articles 2, 5 and 8](https://eli.gov.pl/api/acts/DU/2024/1513/text/U/D20241513Lj.pdf). Incoming mail for the domain needs a working mailbox and MX configuration. Review the legal text for new processing purposes, changes in provider retention, commercial activity or other changes in legal status. Confirm data processing terms with service providers.
 
@@ -18,7 +18,7 @@ All seven work packages below are implemented for this release. Use their accept
 
 | Owner | Inputs | Deliverable | Acceptance check |
 | --- | --- | --- | --- |
-| 1. Integration lead | Existing Nuxt workspace and brief | Route map, shared model, build configuration, Polish copy | Form, API, database and registry agree on eight categories and three methods |
+| 1. Integration lead | Existing Nuxt workspace and brief | Route map, shared model, build configuration, Polish copy | Form, API, database and registry agree on fifteen categories and three methods |
 | 2. UI agent | Route map, logo and editorial reference | Global navigation, landing page, project page and responsive styles | Keyboard navigation, mobile menu and FAQ work at 320–1440 px |
 | 3. Database agent | Shared model and confirmed Supabase project | Versioned migrations and restricted RPCs | An anonymous visitor can search, while the table and write operation stay private |
 | 4. Publication agent | UI shell, schema and RPC signatures | Validated form, idempotent API and confirmation | Identical retries avoid duplicate mail, conflicting retries fail |
@@ -40,6 +40,7 @@ Start the UI and database work once the shared contract is agreed. The publicati
 | --- | --- | --- |
 | `/` | `app/pages/index.vue` | Explain the initiative and lead to publication or search |
 | `/o-projekcie#pytania` | `app/pages/about.vue` | Values, disclosure principles, usage and FAQ |
+| `/dla-mediow` | `app/pages/media.vue` | Copy the project description, download press materials and reach the media contact |
 | `/deklaracja` | `app/pages/declare.vue` | Shared form with separate truthfulness and terms checks |
 | `/potwierdz` | `app/pages/confirm.vue` | Confirm publication once within 24 hours via a private URL fragment |
 | `/edycja` | `app/pages/manage.vue` | Use the same private link to edit or delete a published declaration |
@@ -48,6 +49,9 @@ Start the UI and database work once the shared contract is agreed. The publicati
 | `/rejestr` | `app/pages/registry.vue` | Public list, search and URL-backed filters |
 | `/d/{code}` | `app/pages/d/[code].vue` | Shareable record, downloads and a copy-link action |
 | `POST /api/registry` | `server/api/registry/index.post.ts` | Validate input, stage the submission and send both links |
+| `POST /api/registry/resend` | `server/api/registry/resend.post.ts` | Send the original links to the original address while the record is pending |
+| `/zglos-naruszenie?kod={code}` | `app/pages/report.vue` | File a private report with a prefilled public code |
+| `POST /api/reports` | `server/api/reports.post.ts` | Validate a live code, record the complaint and return its receipt |
 | `GET /api/registry` | `server/api/registry/index.get.ts` | Return the total and one page of records |
 | `GET /api/registry/{code}` | `server/api/registry/[code].get.ts` | Exact public lookup |
 | `GET /api/marks/{code}` | `server/api/marks/[code].get.ts` | Verify publication and return an individualized SVG |
@@ -57,6 +61,7 @@ Start the UI and database work once the shared contract is agreed. The publicati
 - In `app/app.vue`, use the green mark in the header, its white counterpart in the footer and a named navigation landmark. Support Escape and focus return in the mobile menu. Keep the skip link and visible focus rings.
 - In `app/assets/site.css`, use warm paper, dark pine-green text and restrained ochre details. Set headings in Cormorant Garamond with italics and body text in Manrope. Local font packages cover Polish characters.
 - Set the hero in two columns with the illustration on the right. Stack the calls to action and illustration for small screens. Preserve the sequence of introduction, how it works, disclosure choices, audience and final action.
+- The footer links to `/dla-mediow`. Keep the press contact separate from the legal contact. The PNG exports, public screenshots, small WebP previews and 1200 × 630 social card live in `public/media/`. The screenshots show the homepage and the public record `ZA-7B2D65193456`. Refresh both the PNG and its preview when changing a screenshot.
 - Reuse `public/images/author-mark-green.svg` and `public/images/author-mark-qr.svg`. Label the static mark as an example. Its encoded target differs from a published declaration.
 - Explain that publication is free, AI assistance can be disclosed, the contact address is private, and authors remain responsible for their statements.
 - Check alternate text, heading order, metadata, form labels and navigation. Verify layouts at 320, 390, 768, 1024 and 1440 px and with browser zoom enabled.
@@ -70,24 +75,29 @@ The confirmed project is `akthmadsoxlajpzrzgeo` (Znak Autora). Verify the name a
 3. Store the author, private email, title, category, optional description, optional link, method, consent, request UUID, public code and timestamp in `author_registry.declarations`. Enforce constraints, enable RLS and restrict raw schema access.
 4. Only the server role can invoke ownership RPCs. The old `za_publish` was removed. `za_submit` reserves a UUID and a code with a null publication date. `za_confirm` locks and consumes the verification ticket. `za_search` filters out unpublished rows even for exact matches. `author_registry.cleanup()` runs every ten minutes in pg_cron. Verify the schedule after recovery or migration.
 5. The public RPC `public.za_search` selects explicit fields. Exclude email, consent and request UUID from search, detail, HTML, page metadata, public responses, QR payloads and download filenames. Test denied anonymous table reads and writes.
-6. Connect the Worker through `NUXT_PUBLIC_SUPABASE_URL`, `NUXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and the private `NUXT_SUPABASE_SECRET_KEY`. Keep local values in the ignored `.env`. Use Worker secrets for production. The CLI account token belongs only to the operator.
-7. Deploy `supabase/functions/registry-mail` with the Supabase CLI and the committed function config. The function uses `withSupabase({ auth: 'secret' })` to require the server-only API key. Provision only `RESEND_API_KEY` as a Supabase Edge Function secret. Keep email tracking disabled and test the continuity of private URL fragments. Never log email bodies, private URLs or tokens.
+6. Connect the Worker through `NUXT_PUBLIC_SUPABASE_URL`, `NUXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and the private `NUXT_SUPABASE_SECRET_KEY`. Provision a separate random 32-byte secret encoded in base64 or hex as `NUXT_REGISTRY_LINK_SECRET`. Keep local values in the ignored `.env`. Use a different secret for each environment. Use Worker secrets for production. The CLI account token belongs only to the operator.
+7. Deploy `supabase/functions/registry-mail` with the Supabase CLI and the committed function config. The function uses `withSupabase({ auth: 'secret' })` to require the server-only API key. Provision only `RESEND_API_KEY` as a Supabase Edge Function secret. Use `no-reply@znakautora.pl` as the sender. Keep email tracking disabled and test the continuity of private URL fragments. Never log email bodies, private URLs or tokens.
 
 ## 4. Implement publication
 
-- Collect an author name or pseudonym (1–120 characters) and private email (up to 254). Require a title (1–180) and one discipline. Allow an optional description (up to 1,000) and HTTP(S) link (up to 2,048).
+- Collect an author name or pseudonym (1–120 characters) and private email (up to 254). Require a title (1–180) and one discipline. Allow an optional description (up to 3,000) and HTTP(S) link (up to 2,048).
 - Support literature, photography, graphics and illustration, visual arts, music, film and video, and other work. Store `human`, `assisted` or `collaboration` for the process. Present all three descriptions without a preselected option.
 - Require explicit truthfulness, a publication request and separate acceptance of the current terms. Keep the terms version in the shared model and the database validation in sync. Repeat validation in Nitro. Reject malformed or credential-bearing URLs and unauthorized fields. Keep submitted values visible on failure.
+- Save the new declaration draft in tab-scoped sessionStorage, including the private email and the two checkboxes. Restore checkboxes only for the same terms version. Clear on successful submission or explicit user reset. Never store private access tokens in the draft or mix it with the editor for an existing declaration.
 - Publish through the same-origin JSON endpoint. Disable repeat clicks while pending and reuse the UUID after an uncertain network response. Apply the Worker publication limit and display a retry message for HTTP 429 or service failure.
-- Return HTTP 202 after the provider accepts the confirmation and edit links. Confirmation expires in 24 hours. Store only SHA-256 digests of independent, random 256-bit secrets in the application database. Keep tokens out of query strings, page metadata, persistent browser storage and logs. A GET request must never consume a ticket.
+- Return HTTP 202 after the provider accepts the confirmation and edit links. Confirmation expires in 24 hours. Derive distinct activation and edit tokens by HMAC-SHA-256 from the private Worker key, a fresh random 256-bit delivery seed and separate purpose strings. Store the token digests and the pending seed in the private schema. Remove the seed upon activation. Keep the Worker key stable across deployments so pending links can be reproduced. A rotation affects resends until existing requests expire. Already delivered links remain valid. Keep tokens out of query strings, page metadata, persistent browser storage and logs. A GET request must never consume a ticket.
+- Let the original submission screen resend by its random request UUID only. The server verifies both token digests and uses the address in the pending row. Enforce a one-minute interval between resends and the existing five-message mailbox quota per hour. Preserve the initial expiry, and leave the first links usable on a failed resend.
 - Send a separate private edit link in the publication email. It works repeatedly from activation until deletion, including after a save, with no timer. The database enforces one link per declaration and an infinite expiry for edit links. Keep the public page free of reissue forms. The API rejects attempts to request a fresh link with a code and email. Limit submissions by IP and mailbox.
 - Remove the secret fragment from the address bar before opening the editor. Keep the token in component memory and submit it for each protected operation. Users can return through the original email. Exclude the verified address from the editor response and reject email fields in both the API and database save functions. Saving preserves the code and publication date. Hard deletion requires the private link and the exact public code. Foreign keys remove the link and related quota rows.
+- Review reports in the Supabase table editor under `author_registry.reports`. Use the receipt UUID for correspondence. The authenticated server stores a report before sending a minimal notice to `info@znakautora.pl`. Review the table directly while inbound mail is unavailable. Reporter details and allegations stay private. Handle and remove correspondence in accordance with the published retention notice.
 - Keep the report link on the public record. The editor directs users with missing or invalid links to the operator. They should provide their public code and keep private links confidential.
 
 ## 5. Implement discovery and access
 
 - Keep title, author or partial code search in `q`, category in `kategoria` and the one-based page in `strona`. Changing a filter resets the page. Return 12 rows, newest first, with code as a deterministic ordering key.
 - Treat punctuation such as `%` and `_` literally. Exercise clear filters, empty database, empty filtered result, page beyond the available range, network failure, retries and browser history.
+- Define category keys, Polish labels and display order in `categoryLabels` in `shared/registry.ts`. Preserve existing URL keys. Keep the database constraint and browser acceptance checks in sync. The form, editor, public record, desktop filters, mobile selector and examples use the same mapping.
+- Format the real filtered count with Polish plural rules. Show one labeled fictional example per category on the first page, or the matching example for the selected category. Hide examples during text search. Keep examples separate from stored entries, counts, search, QR generation and official declarations. `RegistryExamples.vue` shows groups of three on desktop. At widths up to 53rem it shows one full card and a quarter of the next. A single filtered example has no carousel controls.
 - Display the author, title, discipline, Warsaw publication date, code, method and any supplied details. Open external links safely. Provide a copy action with a manual fallback.
 - Return HTTP 404 for an unknown code and 503 for a database outage. Preserve the distinction in the UI and in direct requests.
 
@@ -111,10 +121,10 @@ corepack pnpm test:e2e --workers=2
 corepack pnpm exec wrangler deploy --config .output/server/wrangler.json --keep-vars --dry-run
 ```
 
-Vitest exercises PostgreSQL permissions, validation, retries and pagination in PGlite. Playwright runs the built Worker at port 3985 with an isolated PostgREST and email test adapter on port 3976. Desktop Chromium and Pixel 7 emulation cover publication, repeated edits, a simulated hour in the editor, rejected email changes, deletion, mail failure, legal notices, search, navigation, downloads, scanning and missing entries. Rebuild before browser tests after source changes.
+Vitest exercises PostgreSQL permissions, validation, retries and pagination in PGlite. Playwright runs the built Worker at port 3985 with an isolated PostgREST and email test adapter on port 3976. Desktop Chromium and Pixel 7 emulation cover draft restoration, reporting, pending resends, example labeling, publication, repeated edits, a simulated hour in the editor, rejected email changes, deletion, mail failure, legal notices, search, navigation, downloads, scanning and missing entries. Rebuild before browser tests after source changes.
 
 1. Check `wrangler whoami`, the target Worker name `znak-autora`, the previous deployment version, asset directory and `PUBLISH_LIMIT` binding. Inspect the built client for accidental server key exposure.
-2. Provision the three Supabase bindings from a trusted source. Supply only those keys to Wrangler. Use `corepack pnpm deploy:worker` for releases with existing bindings. Keep the prior version ID for recovery.
+2. Provision the three Supabase bindings and the separate server-only link signing key. Keep the Resend credential in the Edge Function environment. Use `corepack pnpm deploy:worker` for releases with existing bindings. Keep the prior version ID for recovery.
 3. Check all public pages and the API on the [production URL](https://znakautora.pl/). Use the isolated email adapter and database to test publication, lookup, editing, QR downloads and deletion. For production database checks, exercise the RPCs in a single rolled-back transaction. Verify no test data remains and keep synthetic entries out of the public registry.
 4. Record the deployment ID, migration version, test counts and any unverified acceptance checks in the handoff. Before a rollback check the selected Worker against the current database RPCs. Preserve published declarations and use a forward migration for database corrections.
 

@@ -10,5 +10,7 @@ export async function testDatabase() {
   await db.exec(await readFile(new URL('../../supabase/migrations/20261225191500_remove_edit_link_requests.sql', import.meta.url), 'utf8'))
   await db.exec(await readFile(new URL('../../supabase/migrations/20261225193000_persistent_private_editing.sql', import.meta.url), 'utf8'))
   await db.exec(await readFile(new URL('../../supabase/migrations/20261225194400_website_category.sql', import.meta.url), 'utf8'))
+  await db.exec(await readFile(new URL('../../supabase/migrations/20261225215000_registry_support.sql', import.meta.url), 'utf8'))
+  await db.exec(await readFile(new URL('../../supabase/migrations/20261226090000_expand_declaration_categories.sql', import.meta.url), 'utf8'))
   return db
 }

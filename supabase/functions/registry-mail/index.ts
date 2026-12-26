@@ -20,7 +20,7 @@ export default {
         'Content-Type': 'application/json',
         'Idempotency-Key': 'registry/' + reference,
       },
-      body: JSON.stringify({ from: 'Znak Autora <no-replay@znakautora.pl>', to: [email], subject, text, html }),
+      body: JSON.stringify({ from: 'Znak Autora <no-reply@znakautora.pl>', to: [email], subject, text, html }),
       signal: AbortSignal.timeout(10000),
       redirect: 'error',
     })

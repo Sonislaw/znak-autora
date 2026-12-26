@@ -1,6 +1,6 @@
 import type { H3Event } from 'h3'
 import { z } from 'zod'
-import { categories, methods, termsVersion } from '#shared/registry'
+import { categories, descriptionLimit, methods, termsVersion } from '#shared/registry'
 import type { RegistryResults } from '#shared/registry'
 
 const webLink = z.string().trim().max(2048).refine((value) => {
@@ -14,13 +14,13 @@ const webLink = z.string().trim().max(2048).refine((value) => {
   }
 }).transform(value => value ? new URL(value).href : '').pipe(z.string().max(2048))
 
-const emailSchema = z.string().trim().max(254).pipe(z.email())
+export const emailSchema = z.string().trim().max(254).pipe(z.email())
 export const declarationSchema = z.strictObject({
   author: z.string().trim().min(1).max(120),
   email: emailSchema,
   title: z.string().trim().min(1).max(180),
   category: z.enum(categories),
-  description: z.string().trim().max(1000).default(''),
+  description: z.string().trim().max(descriptionLimit).default(''),
   link: webLink.default(''),
   method: z.enum(methods),
   consent: z.literal(true),
@@ -36,7 +36,7 @@ export const searchSchema = z.object({
 
 export const codePattern = /^ZA-[A-F0-9]{12}$/
 
-export async function registryRpc<T>(event: H3Event, name: 'za_search' | 'za_submit' | 'za_confirm' | 'za_open' | 'za_save' | 'za_delete' | 'za_discard', body: Record<string, unknown>) {
+export async function registryRpc<T>(event: H3Event, name: 'za_search' | 'za_submit' | 'za_confirm' | 'za_open' | 'za_save' | 'za_delete' | 'za_discard' | 'za_resend' | 'za_report', body: Record<string, unknown>) {
   const config = useRuntimeConfig(event)
   const { supabaseUrl, supabasePublishableKey } = config.public
   const apiKey = name === 'za_search' ? supabasePublishableKey : config.supabaseSecretKey
@@ -71,12 +71,14 @@ export async function findDeclaration(event: H3Event) {
 }
 
 // No user-provided title, free text or external URL enters a transactional email.
-export async function sendRegistryMail(event: H3Event, email: string, code: string, edit: string, verify: string) {
+export async function sendRegistryMail(event: H3Event, email: string, code: string, edit: string, verify: string, resend = false) {
   const config = useRuntimeConfig(event)
-  const { siteUrl, supabaseUrl } = config.public
+  const { siteUrl } = config.public
   const origin = new URL(siteUrl).origin
   const subject = 'Potwierdź publikację deklaracji'
-  const intro = 'Potwierdź adres e-mail, aby opublikować deklarację. Link do publikacji działa przez 24 godziny.'
+  const intro = resend
+    ? 'Przesyłamy ponownie te same linki. Potwierdź publikację w ciągu 24 godzin od pierwszego zgłoszenia.'
+    : 'Potwierdź adres e-mail, aby opublikować deklarację. Link do publikacji działa przez 24 godziny.'
   const verifyLink = origin + '/potwierdz#activate.' + verify
   const editLink = origin + '/edycja#' + edit
   const action = 'Potwierdź i opublikuj'
@@ -92,16 +94,42 @@ export async function sendRegistryMail(event: H3Event, email: string, code: stri
     + '<p>' + intro + '</p>' + button(verifyLink, action)
     + '<p>' + editHelp + '</p>' + button(editLink, editLabel) + '<p><small>' + warning + '</small></p></div>'
   try {
+    await deliverRegistryMail(event, {
+      email, subject: 'Znak Autora · ' + subject, text, html,
+      reference: resend ? newToken() : tokenDigest(edit),
+    })
+  } catch (error) {
+    if (!resend) await registryRpc(event, 'za_discard', { digest: tokenDigest(verify) }).catch(() => undefined)
+    throw error
+  }
+}
+
+export async function notifyRegistryOperator(event: H3Event, code: string, id: string) {
+  const { pl } = useAppConfig()
+  const url = new URL('/d/' + code, useRuntimeConfig(event).public.siteUrl).href
+  const subject = 'Znak Autora · Zgłoszenie naruszenia · ' + code
+  // Send only application-generated identifiers. Contact details and allegations stay private.
+  const text = 'Nowe zgłoszenie dotyczące deklaracji ' + code + '.\n' + url
+    + '\n\nNumer zgłoszenia ' + id + '\nSzczegóły znajdziesz w Supabase w tabeli author_registry.reports.'
+  await deliverRegistryMail(event, {
+    email: pl.legal.email, subject, text, html: '<p>' + text.replaceAll('\n', '<br>') + '</p>',
+    reference: tokenDigest('report/' + id),
+  })
+}
+
+async function deliverRegistryMail(event: H3Event, body: {
+  email: string, subject: string, text: string, html: string, reference: string
+}) {
+  const config = useRuntimeConfig(event)
+  try {
     const result = await $fetch<{ sent: boolean }>('/functions/v1/registry-mail', {
-      baseURL: supabaseUrl, method: 'POST', headers: { apikey: config.supabaseSecretKey },
-      body: { email, subject: 'Znak Autora · ' + subject, text, html, reference: tokenDigest(edit) },
-      timeout: 15000, retry: 0, redirect: 'manual',
+      baseURL: config.public.supabaseUrl, method: 'POST', headers: { apikey: config.supabaseSecretKey },
+      body, timeout: 15000, retry: 0, redirect: 'manual',
     })
     if (!result?.sent) throw new Error('Rejected')
   } catch (error) {
     const status = (error as { response?: Response }).response?.status
     console.error('Registry delivery failed', status ?? 'transport error')
-    await registryRpc(event, 'za_discard', { digest: tokenDigest(verify) }).catch(() => undefined)
     throw createError({ statusCode: 503, statusMessage: 'Mail unavailable' })
   }
 }

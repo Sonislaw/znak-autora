@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { categories, formattedDate, pageSize } from '#shared/registry'
+import { categories, entryCount, examples, formattedDate, pageSize } from '#shared/registry'
 import type { Category } from '#shared/registry'
 
 definePageMeta({ path: '/rejestr' })
@@ -33,6 +33,13 @@ function submitSearch() {
 
 const { data, status, refresh } = await useFetch('/api/registry', { query })
 const filtered = computed(() => Boolean(query.value.q || query.value.kategoria))
+const selectedCategory = computed({
+  get: () => query.value.kategoria,
+  set: (category: Category | '') => { void navigateTo(registryLink(category)) },
+})
+const visibleExamples = computed(() => selectedCategory.value
+  ? examples.filter(example => example.category === selectedCategory.value)
+  : examples)
 const lastPage = computed(() => Math.ceil((data.value?.total ?? 0) / pageSize))
 </script>
 
@@ -57,8 +64,19 @@ const lastPage = computed(() => Math.ceil((data.value?.total ?? 0) / pageSize))
         :aria-current="query.kategoria === category ? 'true' : undefined"
       >{{ pl.fields[category] }}</NuxtLink>
     </nav>
+    <div class="field mobile-filter">
+      <label for="registry-category">{{ pl.form.category }}</label>
+      <div class="select-wrap">
+        <select id="registry-category" v-model="selectedCategory" name="kategoria">
+          <option value="">{{ listing.allCategories }}</option>
+          <option v-for="category in categories" :key="category" :value="category">{{ pl.fields[category] }}</option>
+        </select>
+        <UIcon name="i-lucide-chevron-down" />
+      </div>
+    </div>
 
     <div aria-live="polite">
+      <p v-if="status === 'success' && data" class="result-count">{{ entryCount(data.total) }}</p>
       <div v-if="status === 'pending'" class="empty">{{ listing.loading }}</div>
       <div v-else-if="status === 'error'" class="empty">
         <p>{{ listing.failed }}</p>
@@ -105,5 +123,9 @@ const lastPage = computed(() => Math.ceil((data.value?.total ?? 0) / pageSize))
         </template>
       </div>
     </div>
+    <RegistryExamples
+      v-if="!query.q && query.strona === 1 && status === 'success'"
+      :key="selectedCategory" :items="visibleExamples"
+    />
   </section>
 </template>

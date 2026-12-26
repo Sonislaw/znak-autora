@@ -1,13 +1,38 @@
-import { expect, test, type APIRequestContext } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { PNG } from 'pngjs'
 import jsQR from 'jsqr'
 
+const expectedCategories = [
+  ['literatura', 'Literatura'],
+  ['dziennikarstwo', 'Dziennikarstwo i publicystyka'],
+  ['copywriting', 'Tekst i copywriting'],
+  ['fotografia', 'Fotografia'],
+  ['grafika', 'Grafika i ilustracja'],
+  ['sztuki-wizualne', 'Malarstwo i sztuki wizualne'],
+  ['muzyka', 'Muzyka'],
+  ['podcast', 'Podcast i audio'],
+  ['film', 'Film i wideo'],
+  ['oprogramowanie', 'Aplikacja i oprogramowanie'],
+  ['gra', 'Gra'],
+  ['design', 'Design i projektowanie'],
+  ['rekodzielo', 'Rękodzieło i rzemiosło'],
+  ['strona-internetowa', 'Strona internetowa'],
+  ['inne', 'Inne'],
+] as const
+const labels = expectedCategories.map(([, label]) => label)
 
-async function mailbox(request: APIRequestContext, email: string) {
+async function filterByCategory(page: Page, id: string) {
+  const dropdown = page.locator('#registry-category')
+  if (await dropdown.isVisible()) await dropdown.selectOption(id)
+  else await page.locator('.filters a[href$="kategoria=' + id + '"]').click()
+  await expect.poll(() => new URL(page.url()).searchParams.get('kategoria')).toBe(id)
+}
+
+async function mailbox(request: APIRequestContext, email: string, count = 1) {
   const receive = async () => (await (await request.get('http://127.0.0.1:3976/mailbox?email=' + encodeURIComponent(email))).json()) as { text: string, html: string }[]
-  await expect.poll(async () => (await receive()).length).toBe(1)
-  const message = (await receive())[0]!
+  await expect.poll(async () => (await receive()).length).toBe(count)
+  const message = (await receive())[count - 1]!
   const verify = message.text.match(/https?:\/\/[^\s]+\/potwierdz#[a-z]+\.[a-f0-9]{64}/)![0]
   const edit = message.text.match(/https?:\/\/[^\s]+\/edycja#[a-f0-9]{64}/)![0]
   const code = message.text.match(/ZA-[A-F0-9]{12}/)![0]
@@ -54,7 +79,7 @@ test('publish and edit with the original email only, without public access reque
   await expect(page.locator('.success')).toBeVisible()
   expect(await page.content()).not.toContain(email)
   await expect(page.locator('.detail form, .detail details, #owner-email')).toHaveCount(0)
-  await expect(page.locator('.detail a[href="/regulamin#zgloszenia"]')).toBeVisible()
+  await expect(page.locator('.detail .report-link a')).toHaveAttribute('href', '/zglos-naruszenie?kod=' + code)
   const retired = await page.request.post('/api/ownership', {
     headers: { origin: baseURL! }, data: { action: 'recover', code, email },
   })
@@ -86,12 +111,18 @@ test('publish and edit with the original email only, without public access reque
     expect(jsQR(new Uint8ClampedArray(data), width, height)?.data).toBe(baseURL + '/d/' + code)
   }
   await page.goto('/rejestr')
+  await expect(page.locator('.examples article')).toHaveCount(expectedCategories.length)
+  await expect(page.locator('.example-label span')).toHaveText(labels.map(() => 'Przykład'))
+  await expect(page.locator('.examples a[href^="/d/"]')).toHaveCount(0)
   await page.locator('[name="q"]').fill(code)
   await page.locator('.search button').click()
   await expect(page.locator('.entries li')).toHaveCount(1)
-  await page.locator('.filters a[href*="fotografia"]').click()
+  await expect(page.locator('.result-count')).toHaveText('1 wpis')
+  await expect(page.locator('.examples')).toHaveCount(0)
+  await filterByCategory(page, 'fotografia')
+  await expect(page.locator('.result-count')).toHaveText('0 wpisów')
   await expect(page.locator('.empty')).toBeVisible()
-  await page.locator('.filters a[href*="strona-internetowa"]').click()
+  await filterByCategory(page, 'strona-internetowa')
   await expect(page.locator('.filters .selected')).toHaveText('Strona internetowa')
   await expect(page.locator('.entries .entry-category')).toHaveText('Strona internetowa')
   await page.locator('.entries').getByText(title, { exact: true }).click()
@@ -111,7 +142,8 @@ test('publish and edit with the original email only, without public access reque
   expect(await page.content()).not.toContain(email)
   await page.locator('#author').fill('Revised author')
   await page.locator('#title').fill('Revised title')
-  await page.locator('#category').selectOption('fotografia')
+  await expect(page.locator('#category option:not([value=""])')).toHaveText(labels)
+  await page.locator('#category').selectOption('oprogramowanie')
   await page.locator('#description').fill('Notes')
   await page.locator('#link').fill('https://example.org/other')
   await page.locator('input[value="human"]').check()
@@ -120,6 +152,7 @@ test('publish and edit with the original email only, without public access reque
   await page.locator('.declaration button[type="submit"]').click()
   await expect(page).toHaveURL(entryUrl)
   await expect(page.locator('h1')).toHaveText('Revised title')
+  await expect(page.locator('.detail dd').first()).toHaveText('Aplikacja i oprogramowanie')
   await expect(page.locator('.byline')).toHaveText('Revised author')
   await expect(page.locator('.description')).toHaveText('Notes')
   await expect(page.locator('article a[target="_blank"]')).toHaveAttribute('href','https://example.org/other')
@@ -250,4 +283,275 @@ test('links the legal documents before any submission', async ({ page }) => {
     await expect(page.locator('.legal a[href="mailto:info@znakautora.pl"]').first()).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   }
+})
+
+test('keeps the complete draft through back navigation and reload, then resends the original links', async ({ page, baseURL }, testInfo) => {
+  test.setTimeout(60000)
+  const email = 'draft-' + testInfo.project.name + '@example.org'
+  const story = 'My story. '.repeat(130)
+  const input = { author: 'Draft author', email, title: 'Draft work', description: story, link: 'https://example.org/studio' }
+  const headers = { origin: baseURL! }
+  await page.goto('/deklaracja')
+  for (const [field, value] of Object.entries(input)) await page.locator('#' + field).fill(value)
+  await page.locator('#category').selectOption('podcast')
+  await page.locator('[value="collaboration"]').check()
+  await page.locator('[name="consent"]').check()
+  await page.locator('[name="terms"]').check()
+  await expect(page.locator('label[for="description"]')).toContainText('Opowiedz o swojej pracy')
+  await expect(page.locator('#description-count')).toContainText('1300 / 3000')
+  async function checkDraft() {
+    for (const [field, value] of Object.entries(input)) await expect(page.locator('#' + field)).toHaveValue(value)
+    await expect(page.locator('#category')).toHaveValue('podcast')
+    for (const control of ['[value="collaboration"]','[name="consent"]','[name="terms"]']) {
+      await expect(page.locator(control)).toBeChecked()
+    }
+  }
+  for (const path of ['/regulamin', '/polityka-prywatnosci']) {
+    await page.locator('.declaration a[href="' + path + '"]').click()
+    await expect(page).toHaveURL(baseURL + path)
+    await page.goBack()
+    await checkDraft()
+  }
+  await page.reload()
+  await checkDraft()
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain(email)
+  const response = page.waitForResponse(r => r.url().endsWith('/api/registry') && r.request().method() === 'POST')
+  await page.locator('.declaration button[type="submit"]').click()
+  const submitted = await response
+  expect(submitted.status()).toBe(202)
+  expect(await submitted.json()).toEqual({ pending: true })
+  const { requestId } = submitted.request().postDataJSON()
+  await expect(page.locator('.entry-preview h2')).toHaveText(input.title)
+  await expect(page.locator('.entry-preview .entry-category')).toHaveText('Podcast i audio')
+  await expect(page.locator('.entry-preview')).not.toContainText(email)
+  await expect(page.locator('.private-panel')).toContainText('kod deklaracji')
+  expect(await page.evaluate(() => sessionStorage.getItem('za.declaration.draft.v1'))).toBeNull()
+  const first = await mailbox(page.request, email)
+  const resendRoute = '/api/registry/resend'
+  expect((await page.request.post(resendRoute, { headers, data: { requestId, email: 'other@example.org' } })).status()).toBe(422)
+  const button = page.getByRole('button', { name: 'Wyślij link ponownie' })
+  await button.click()
+  await expect(page.locator('.private-panel .success')).toBeVisible()
+  await expect(button).toBeDisabled()
+  const second = await mailbox(page.request, email, 2)
+  expect(second).toEqual(first)
+  expect((await page.request.post(resendRoute, { headers, data: { requestId } })).status()).toBe(429)
+  expect((await page.request.get('/api/registry/' + first.code)).status()).toBe(404)
+  await page.goto(first.verify)
+  await expect(page.locator('h1')).toHaveText(input.title)
+  expect((await page.request.post(resendRoute, { headers, data: { requestId } })).status()).toBe(410)
+  await page.goto(second.edit)
+  await expect(page.locator('#title')).toHaveValue(input.title)
+  await page.goto('/deklaracja')
+  await expect(page.locator('#email')).toHaveValue('')
+  await expect(page.locator('[name="terms"]')).not.toBeChecked()
+})
+
+test('drops outdated acceptance without losing draft text and clears a draft on request', async ({ page }) => {
+  await page.goto('/deklaracja')
+  await page.locator('#author').fill('Writer')
+  await page.locator('[name="terms"]').check()
+  await page.locator('[name="consent"]').check()
+  await page.evaluate(() => {
+    const key = 'za.declaration.draft.v1'
+    sessionStorage.setItem(key, JSON.stringify({ ...JSON.parse(sessionStorage.getItem(key)!), termsVersion: 'older' }))
+  })
+  await page.reload()
+  await expect(page.locator('#author')).toHaveValue('Writer')
+  await expect(page.locator('[name="consent"]')).not.toBeChecked()
+  await expect(page.locator('[name="terms"]')).not.toBeChecked()
+  page.once('dialog', dialog => dialog.accept())
+  await page.locator('.draft-note button').click()
+  await expect(page.locator('#author')).toHaveValue('')
+  await page.reload()
+  await expect(page.locator('#author')).toHaveValue('')
+})
+
+test('reports a published declaration privately with its code and an idempotent receipt', async ({ page, baseURL }, testInfo) => {
+  const headers = { origin: baseURL! }
+  const email = 'report-work-' + testInfo.project.name + '@example.org'
+  const requestId = crypto.randomUUID()
+  const submitted = await page.request.post('/api/registry', {
+    headers, data: { requestId, title: 'Reported work', author: 'Author', email, category: 'inne',
+      method: 'human', consent: true, termsAccepted: true, termsVersion: '2026-12-25' },
+  })
+  expect(submitted.status()).toBe(202)
+  const { code, verify } = await mailbox(page.request, email)
+  const report = { requestId: crypto.randomUUID(), code, details: 'Incorrect attribution ' + testInfo.project.name, goodFaith: true }
+  expect((await page.request.post('/api/reports', { headers, data: report })).status()).toBe(410)
+  await page.goto(verify)
+  await expect(page).toHaveURL(baseURL + '/d/' + code)
+  await expect(page.locator('footer a[href*="zglos-naruszenie"]')).toHaveAttribute('href', '/zglos-naruszenie?kod=' + code)
+  await page.locator('.detail .report-link a').click()
+  await expect(page.locator('#report-code')).toHaveValue(code)
+  await page.locator('#report-details').fill(report.details)
+  await page.locator('#report-email').fill('confidential@example.org')
+  await page.locator('#report-name').fill('Reporting artist')
+  await page.locator('.report-form button').click()
+  await expect(page.locator('[name="goodFaith"]')).toBeVisible()
+  await page.locator('[name="goodFaith"]').check()
+  const response = page.waitForResponse(r => r.url().endsWith('/api/reports'))
+  await page.locator('.report-form button').click()
+  const stored = await response
+  expect(stored.status()).toBe(201)
+  const result = await stored.json()
+  expect(result).toEqual({ id: expect.any(String) })
+  await expect(page.locator('.private-panel')).toContainText(result.id)
+  const repeat = await page.request.post('/api/reports', { headers, data: stored.request().postDataJSON() })
+  expect(await repeat.json()).toEqual(result)
+  const notifications = async () => (await (await page.request.get('http://127.0.0.1:3976/mailbox?email=info%40znakautora.pl')).json())
+    .filter((mail: { text: string }) => mail.text.includes(result.id))
+  await expect.poll(async () => (await notifications()).length).toBe(1)
+  expect(JSON.stringify(await notifications())).not.toContain('confidential@example.org')
+  const listing = await (await page.request.get('/api/registry/' + code)).text()
+  expect(listing).not.toContain(report.details)
+  expect(listing).not.toContain('confidential@example.org')
+  expect((await page.request.post('/api/reports', { headers, data: { ...report, goodFaith: false } })).status()).toBe(422)
+  expect((await page.request.post('/api/reports', { headers, data: { ...report, website: 'bot' } })).status()).toBe(422)
+  await page.goto('/rejestr')
+  await page.locator('footer a[href="/zglos-naruszenie"]').click()
+  await expect(page.locator('#report-code')).toHaveValue('')
+})
+
+test('a failed resend leaves the first activation usable', async ({ page, baseURL }, testInfo) => {
+  const email = 'retry-' + testInfo.project.name + '@example.org'
+  const requestId = crypto.randomUUID()
+  const headers = { origin: baseURL! }
+  const submitted = await page.request.post('/api/registry', {
+    headers, data: { requestId, email, title: 'Retry', author: 'Author', method: 'human', category: 'film',
+      consent: true, termsAccepted: true, termsVersion: '2026-12-25' },
+  })
+  expect(submitted.status()).toBe(202)
+  const { code, verify } = await mailbox(page.request, email)
+  expect((await page.request.post('/api/registry/resend', { headers, data: { requestId } })).status()).toBe(503)
+  await page.goto(verify)
+  await expect(page).toHaveURL(baseURL + '/d/' + code)
+})
+
+test('shows identical ordered categories on forms, filters and fictional examples', async ({ page }) => {
+  test.setTimeout(60000)
+  await page.goto('/deklaracja')
+  const options = page.locator('#category option:not([value=""])')
+  await expect(options).toHaveText(labels)
+  expect(await options.evaluateAll(items => items.map(item => (item as HTMLOptionElement).value)))
+    .toEqual(expectedCategories.map(([id]) => id))
+  await page.goto('/rejestr')
+  await expect(page.locator('.filters a:not(:first-child)')).toHaveText(labels)
+  await expect(page.locator('#registry-category option:not([value=""])')).toHaveText(labels)
+  await expect(page.locator('.example-category')).toHaveText(labels)
+  for (const [id, label] of expectedCategories) {
+    await filterByCategory(page, id)
+    await expect(page.locator('.example-category')).toHaveText([label])
+    await expect(page.locator('.example-label span')).toHaveText('Przykład')
+    await expect(page.locator('.filters .selected')).toHaveText(label)
+    await expect(page.locator('#registry-category')).toHaveValue(id)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+  if (await page.locator('#registry-category').isVisible()) await page.locator('#registry-category').selectOption('')
+  else await page.locator('.filters a').first().click()
+  await expect(page.locator('.example-category')).toHaveText(labels)
+})
+
+test('opens the media page from the footer and copies only the two quoted paragraphs', async ({ page, context, baseURL }) => {
+  await context.grantPermissions(['clipboard-write', 'clipboard-read'], { origin: baseURL })
+  await page.goto('/')
+  await page.locator('footer').getByRole('link', { name: 'Dla mediów' }).click()
+  await expect(page).toHaveURL(baseURL + '/dla-mediow')
+  await expect(page).toHaveTitle('Dla mediów | Znak Autora')
+  await expect(page.locator('main h1')).toHaveText('Dla mediów')
+  await expect(page.locator('main h2')).toHaveText([
+    'O projekcie (tekst do zacytowania)', 'Trzy kategorie deklaracji', 'Czego Znak Autora nie robi',
+    'Jak to działa', 'Materiały do pobrania', 'Kontakt dla mediów',
+  ])
+  await expect(page.getByRole('link', { name: 'info@andrzejsobczyk.pl' })).toHaveAttribute('href', 'mailto:info@andrzejsobczyk.pl')
+  const quote = page.locator('main section').first()
+  const paragraphs = await quote.locator('p').allTextContents()
+  expect(paragraphs).toHaveLength(2)
+  expect(paragraphs[0]).toMatch(/^Znak Autora \(znakautora.pl\) to publiczny rejestr/)
+  await quote.getByRole('button', { name: 'Kopiuj tekst' }).click()
+  await expect(quote.getByRole('button')).toHaveText('Tekst skopiowany')
+  const clipboard = await page.evaluate(() => navigator.clipboard.readText())
+  expect(clipboard.replace(/\r\n/g, '\n')).toBe(paragraphs.join('\n\n'))
+
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
+  await quote.getByRole('button').click()
+  await expect(quote.getByRole('status')).toBeVisible()
+  expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(paragraphs.join('\n\n'))
+})
+
+test('serves a social preview and all six press downloads at desktop and mobile widths', async ({ page, baseURL }) => {
+  await page.goto('/dla-mediow')
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /Znak Autora.*rejestr/)
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', 'Dla mediów | Znak Autora')
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', baseURL + '/dla-mediow')
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', baseURL + '/media/social-preview.jpg')
+  const links = page.locator('main a[download]')
+  await expect(links).toHaveCount(6)
+  for (const link of await links.all()) {
+    const path = await link.getAttribute('href')
+    const pending = page.waitForEvent('download')
+    await link.click()
+    const file = await pending
+    expect(file.url()).toBe(baseURL + path)
+    const bytes = await readFile(await file.path())
+    expect(bytes.equals(await readFile('public' + path))).toBe(true)
+    if (path === '/media/author-mark-qr.png') {
+      const { data, width, height } = PNG.sync.read(bytes)
+      expect(jsQR(new Uint8ClampedArray(data), width, height)?.data).toBe('https://znakautora.pl')
+    }
+  }
+  await expect(page.locator('main figure img')).toHaveCount(4)
+  await page.evaluate(() => Promise.all(Array.from(document.querySelectorAll('figure img'), img => (img as HTMLImageElement).decode())))
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('moves the example carousel by three cards on desktop or one swipe on mobile', async ({ page, isMobile }) => {
+  await page.goto('/rejestr')
+  const track = page.locator('#example-track')
+  const previous = page.getByRole('button', { name: 'Poprzednie przykłady' })
+  const next = page.getByRole('button', { name: 'Następne przykłady' })
+  const position = page.locator('.example-controls [aria-live]')
+  const visibleCards = () => track.evaluate(element => {
+    const viewport = element.getBoundingClientRect()
+    return Array.from(element.querySelectorAll('article'), (card, index): [number, number] => {
+      const rect = card.getBoundingClientRect()
+      const width = Math.min(rect.right, viewport.right) - Math.max(rect.left, viewport.left)
+      return [index, Math.round(width / rect.width * 100)]
+    }).filter(([, percent]) => percent > 0)
+  })
+
+  await track.scrollIntoViewIfNeeded()
+  await expect(previous).toBeDisabled()
+  await expect(position).toHaveText(isMobile ? '1 z 15' : '1–3 z 15')
+  const start = isMobile ? [[0, 100], [1, 25]] : [[0, 100], [1, 100], [2, 100]]
+  await expect.poll(visibleCards).toEqual(start)
+  if (isMobile) {
+    const box = (await track.boundingBox())!
+    const session = await page.context().newCDPSession(page)
+    for (let i = 0; i <= 8; i++) {
+      await session.send('Input.dispatchTouchEvent', {
+        type: i === 0 ? 'touchStart' : 'touchMove',
+        touchPoints: [{ x: box.x + box.width * (.75 - i * .08), y: box.y + box.height / 2 }],
+      })
+    }
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await session.detach()
+  } else {
+    await next.click()
+  }
+  await expect.poll(visibleCards).toEqual(isMobile ? [[1, 100], [2, 25]] : [[3, 100], [4, 100], [5, 100]])
+  await expect(position).toHaveText(isMobile ? '2 z 15' : '4–6 z 15')
+  await track.press('ArrowLeft')
+  await expect.poll(visibleCards).toEqual(start)
+  await track.evaluate(el => el.scrollTo({ left: el.scrollWidth, behavior: 'instant' }))
+  await expect(next).toBeDisabled()
+  await expect(position).toHaveText(isMobile ? '15 z 15' : '13–15 z 15')
+  expect((await visibleCards()).at(-1)).toEqual([14, 100])
+  await previous.click()
+  await expect(position).toHaveText(isMobile ? '14 z 15' : '10–12 z 15')
+  await filterByCategory(page, 'literatura')
+  await expect(page.locator('.example-category')).toHaveText(['Literatura'])
+  await expect(page.locator('.example-controls')).toHaveCount(0)
+  await expect.poll(visibleCards).toEqual([[0, 100]])
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })

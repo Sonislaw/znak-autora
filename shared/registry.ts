@@ -1,8 +1,34 @@
-export const categories = ['literatura', 'fotografia', 'grafika', 'sztuki-wizualne', 'muzyka', 'film', 'strona-internetowa', 'inne'] as const
+// All category selectors, public labels and examples follow this order.
+export const categoryLabels = {
+  literatura: 'Literatura',
+  dziennikarstwo: 'Dziennikarstwo i publicystyka',
+  copywriting: 'Tekst i copywriting',
+  fotografia: 'Fotografia',
+  grafika: 'Grafika i ilustracja',
+  'sztuki-wizualne': 'Malarstwo i sztuki wizualne',
+  muzyka: 'Muzyka',
+  podcast: 'Podcast i audio',
+  film: 'Film i wideo',
+  oprogramowanie: 'Aplikacja i oprogramowanie',
+  gra: 'Gra',
+  design: 'Design i projektowanie',
+  rekodzielo: 'Rękodzieło i rzemiosło',
+  'strona-internetowa': 'Strona internetowa',
+  inne: 'Inne',
+} as const
+export type Category = keyof typeof categoryLabels
+export const categories = Object.keys(categoryLabels) as Category[]
+
 export const methods = ['human', 'assisted', 'collaboration'] as const
 export const pageSize = 12
+export const descriptionLimit = 3000
 
-export type Category = typeof categories[number]
+const entryRules = new Intl.PluralRules('pl-PL')
+export function entryCount(count: number) {
+  const form = entryRules.select(count)
+  return count + ' ' + (form === 'one' ? 'wpis' : form === 'few' ? 'wpisy' : 'wpisów')
+}
+
 export type Method = typeof methods[number]
 
 export interface Declaration {
@@ -29,6 +55,71 @@ export const termsVersion = '2026-12-25'
 export type EditableDeclaration = Omit<Declaration, 'published_at'>
 export type DeclarationFields = Record<'author' | 'title' | 'category' | 'description' | 'link' | 'method', string>
 export type DeclarationInput = DeclarationFields & { consent: boolean, termsAccepted: boolean, termsVersion: string }
+
+const exampleByCategory = {
+  literatura: {
+    method: 'assisted', author: 'Jan Lis', title: 'Listy z poddasza',
+    description: 'Punktem wyjścia do tych opowiadań były rozmowy z babcią. Sam wymyśliłem bohaterów i napisałem wszystkie teksty. AI pomogła mi wychwycić powtórzenia. O każdej poprawce zdecydowałem sam.',
+  },
+  dziennikarstwo: {
+    method: 'human', author: 'Zofia Wolska', title: 'Ostatni autobus do domu',
+    description: 'Przez miesiąc jeździłam ostatnim kursem z miasta do okolicznych wsi. Nagrałam rozmowy z pasażerami i kierowcami, sprawdziłam rozkłady w archiwum gminy i samodzielnie napisałam reportaż.',
+  },
+  copywriting: {
+    method: 'assisted', author: 'Adam Rudzik', title: 'Chleb na jutro',
+    description: 'Po nocy spędzonej z piekarzami napisałem hasło kampanii i opisy sześciu bochenków. AI wskazała w tekstach fachowe słowa, które mogły być niezrozumiałe dla klientów. Sam dobrałem prostsze określenia.',
+  },
+  fotografia: {
+    method: 'human', author: 'Klara Brzeg', title: 'Zanim ruszą promy',
+    description: 'Przez sześć poranków wracałam z aparatem na ten sam pomost. Wybrałam kadr, w którym światło z okna promu odbija się w wodzie. Sama wywołałam negatyw i zrobiłam odbitkę w ciemni.',
+  },
+  grafika: {
+    method: 'collaboration', author: 'Pracownia Paproć', title: 'Nocny zielnik',
+    description: 'Rośliny narysowaliśmy tuszem, a faktury tła wygenerowaliśmy z pomocą AI. Z kilkudziesięciu wariantów wybraliśmy trzy. Połączyliśmy je ze skanami rysunków i ręcznie zaprojektowaliśmy liternictwo.',
+  },
+  'sztuki-wizualne': {
+    method: 'human', author: 'Mila Wrzos', title: 'Światło na schodach',
+    description: 'Sześć obrazów olejnych namalowałam na tej samej klatce schodowej. Codziennie o innej porze mieszałam farby na miejscu, żeby uchwycić zmieniający się odcień białej ściany.',
+  },
+  muzyka: {
+    method: 'human', author: 'Iga Nurt', title: 'Dwa brzegi',
+    description: 'Pierwszy motyw wystukałam palcami na pudle gitary. Rozwinęłam go w utwór na gitarę i wiolonczelę, rozpisałam obie partie i nagrałam je z wiolonczelistką w małej sali koncertowej.',
+  },
+  podcast: {
+    method: 'assisted', author: 'Studio Pogłos', title: 'Od kuchni',
+    description: 'Do odcinka o pracy w szkolnej stołówce sami napisaliśmy pytania, nagraliśmy rozmowy i zmontowaliśmy materiał. AI przygotowała roboczą transkrypcję, dzięki której łatwiej było odnaleźć wybrane wypowiedzi.',
+  },
+  film: {
+    method: 'collaboration', author: 'Olek Kadr', title: 'Miasto pod wodą',
+    description: 'Napisałem scenariusz i nakręciłem sceny na ulicach portowego miasta. W sekwencjach snu wykorzystałem animacje wygenerowane przez AI na podstawie moich szkiców. Sam zmontowałem film i opracowałem kolorystykę.',
+  },
+  oprogramowanie: {
+    method: 'collaboration', author: 'Lena Północ', title: 'Atlas spacerów',
+    description: 'Zaprojektowałam aplikację do zapisywania tras i napisałam moduł mapy. AI wygenerowała część kodu eksportu danych. Przejrzałam go, poprawiłam obsługę błędów i sprawdziłam działanie aplikacji w terenie.',
+  },
+  gra: {
+    method: 'human', author: 'Duet Kostka', title: 'Wyspa latarników',
+    description: 'Pierwszą planszę narysowaliśmy na odwrocie pudełka. Sami opracowaliśmy zasady, ilustracje i teksty kart. Po kilkunastu rozgrywkach z rodzinami zmieniliśmy sposób poruszania się po wyspie.',
+  },
+  design: {
+    method: 'assisted', author: 'Pracownia Forma', title: 'Droga do czytelni',
+    description: 'Zaprojektowaliśmy oznakowanie biblioteki, od piktogramów po rozmieszczenie tablic. AI pomogła nam pogrupować anonimowe uwagi czytelników. Na ich podstawie sami poprawiliśmy projekt i wykonaliśmy prototypy.',
+  },
+  rekodzielo: {
+    method: 'human', author: 'Alicja Glina', title: 'Kubki z odciskiem liścia',
+    description: 'Każdy kubek wytoczyłam na kole garncarskim. W wilgotnej glinie odcisnęłam liście zebrane w ogrodzie. Po pierwszym wypale nałożyłam pędzlem szkliwo, które opracowałam w swojej pracowni.',
+  },
+  'strona-internetowa': {
+    method: 'collaboration', author: 'Zespół Splot', title: 'Archiwum sąsiedzkie',
+    description: 'Sami zaplanowaliśmy układ strony, zeskanowaliśmy zdjęcia i napisaliśmy opisy. AI wygenerowała pierwszą wersję kodu galerii. Dostosowaliśmy ją do obsługi klawiaturą i przetestowaliśmy na telefonach.',
+  },
+  inne: {
+    method: 'human', author: 'Teatr Chwila', title: 'Ruchome cienie',
+    description: 'Stworzyliśmy uliczny spektakl łączący taniec z teatrem cieni. Podczas improwizacji wymyśliliśmy układy ruchowe, wycięliśmy figury z kartonu i ustawiliśmy światła na placu, gdzie odbył się pokaz.',
+  },
+} satisfies Record<Category, Pick<Declaration, 'method' | 'author' | 'title' | 'description'>>
+
+export const examples = categories.map(category => ({ category, ...exampleByCategory[category] }))
 
 export const serviceTerms = [
   {
@@ -66,9 +157,9 @@ export const serviceTerms = [
     id: 'zgloszenia',
     title: 'Zgłaszanie treści i reklamacje',
     paragraphs: [
-      'Każdy może zgłosić bezprawną treść, naruszenie praw lub błąd działania serwisu na podany poniżej adres e-mail. Podaj dokładny adres URL lub kod wpisu, wyjaśnij problem i wskaż oczekiwane rozwiązanie. Nie przesyłaj prywatnych linków dostępu.',
+      'Aby zgłosić naruszenie, wybierz „Zgłoś naruszenie” przy deklaracji i wypełnij formularz. Zgłoszenie lub reklamację możesz też przesłać na podany poniżej adres e-mail. Podaj dokładny adres URL lub kod wpisu, wyjaśnij problem i wskaż oczekiwane rozwiązanie. Nie przesyłaj prywatnych linków dostępu.',
       'W zgłoszeniu bezprawnej treści podaj imię i nazwisko lub nazwę oraz kontakt e-mail, chyba że przysługuje Ci wyjątek, w szczególności przy zgłaszaniu przestępstw seksualnych wobec dzieci. Dołącz uzasadnienie oraz oświadczenie, że w dobrej wierze uznajesz informacje i zarzuty za prawidłowe i kompletne. Nie dołączaj nielegalnych materiałów.',
-      'Operator potwierdza odbiór zgłoszenia drogą elektroniczną, sprawdza sprawę bez zbędnej zwłoki i przekazuje zgłaszającemu decyzję wraz z informacją o możliwości jej zakwestionowania. Na reklamacje dotyczące działania serwisu odpowiada w ciągu 14 dni. Kontakt i obsługa zgłoszeń odbywają się po polsku.',
+      'Po wysłaniu formularza na ekranie pojawi się numer zgłoszenia. Operator potwierdza odbiór zgłoszenia drogą elektroniczną, sprawdza sprawę bez zbędnej zwłoki i przekazuje zgłaszającemu decyzję wraz z informacją o możliwości jej zakwestionowania. Na reklamacje dotyczące działania serwisu odpowiada w ciągu 14 dni. Kontakt i obsługa zgłoszeń odbywają się po polsku.',
       'Operator może ograniczyć dostęp do wpisu lub usunąć go z powodu naruszenia prawa, praw innych osób, spamu albo naruszenia regulaminu. Ocenia sprawę indywidualnie, z uwzględnieniem praw stron. Jeśli to możliwe i prawnie dozwolone, przekazuje autorowi uzasadnienie decyzji. Obie strony mogą poprosić o ponowne rozpatrzenie sprawy przez e-mail i skorzystać z drogi sądowej.',
     ],
   },
@@ -108,9 +199,9 @@ export const privacyNotice = [
   {
     title: 'Jak długo przechowujemy dane',
     paragraphs: [
-      'Niepotwierdzone zgłoszenia wygasają po 24 godzinach. Usuwamy je podczas najbliższego automatycznego porządkowania, planowanego co 10 minut. W bazie przechowujemy tylko skrót prywatnego linku do edycji. Usuwamy go razem z deklaracją. Dane limitów wysyłki służą do kontroli ostatniej godziny.',
+      'Niepotwierdzone deklaracje wygasają po 24 godzinach od pierwszego zgłoszenia. Ponowne wysłanie wiadomości nie przedłuża tego terminu. Usuwamy je podczas najbliższego automatycznego porządkowania, planowanego co 10 minut. W bazie przechowujemy tylko skrót prywatnego linku do edycji. Usuwamy go razem z deklaracją. Dane limitów wysyłki służą do kontroli ostatniej godziny.',
       'Dane aktywnego wpisu, e-mail i informację o akceptacji warunków przechowujemy do usunięcia wpisu lub zakończenia usługi. Przy usunięciu kasujemy deklarację i powiązane dane dostępu z bieżącej bazy. Kopie zapasowe są zastępowane według cyklu dostawcy. Dzienniki techniczne służą wyłącznie utrzymaniu i bezpieczeństwu przez okres retencji właściwy dla usługi, a Resend standardowo przechowuje wiadomości i dzienniki przez 30 dni.',
-      'Korespondencję zachowujemy przez czas potrzebny do rozpatrzenia sprawy. Dane niezbędne na potrzeby uzasadnionych roszczeń lub obowiązków prawnych mogą pozostać do przedawnienia roszczeń albo upływu wymaganego prawem terminu. Nie kontrolujemy pobranych wcześniej oznaczeń, wydruków, kopii w skrzynkach pocztowych ani niezależnych kopii wykonanych przez inne osoby.',
+      'Zgłoszenia naruszeń zawierające kod deklaracji, opis sprawy, oświadczenie i podane dane kontaktowe zapisujemy w niepublicznej części bazy. Zgłoszenia i korespondencję zachowujemy przez czas potrzebny do rozpatrzenia sprawy. Dane niezbędne na potrzeby uzasadnionych roszczeń lub obowiązków prawnych mogą pozostać do przedawnienia roszczeń albo upływu wymaganego prawem terminu. Nie kontrolujemy pobranych wcześniej oznaczeń, wydruków, kopii w skrzynkach pocztowych ani niezależnych kopii wykonanych przez inne osoby.',
     ],
   },
   {
@@ -124,7 +215,7 @@ export const privacyNotice = [
   {
     title: 'Przeglądarka i automatyzacja',
     paragraphs: [
-      'Serwis nie wykorzystuje reklamowych ani analitycznych plików cookie. Dostęp do edycji działa w pamięci otwartej karty. Nie zapisujemy prywatnych kluczy w pamięci trwałej przeglądarki. Dostawca infrastruktury może stosować mechanizmy techniczne niezbędne do bezpieczeństwa usługi.',
+      'Szkic nowej deklaracji, w tym e-mail, wybory i zaznaczenia zgód, zapisujemy w pamięci sesji tej karty przeglądarki. Szkic można wyczyścić. Jest usuwany po udanym wysłaniu formularza lub zamknięciu karty. Serwis nie wykorzystuje reklamowych ani analitycznych plików cookie. Dostęp do edycji działa w pamięci otwartej karty. Nie zapisujemy prywatnych kluczy w pamięci trwałej przeglądarki. Dostawca infrastruktury może stosować mechanizmy techniczne niezbędne do bezpieczeństwa usługi.',
       'System automatycznie sprawdza ważność linków i limity wysyłki. Nie profilujemy użytkowników i nie podejmujemy wyłącznie automatycznych decyzji wywołujących skutki prawne lub podobnie istotnie na nich wpływających.',
     ],
   },

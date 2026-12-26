@@ -1,16 +1,14 @@
 <script setup lang="ts">
-import { categories, methods, termsVersion } from '#shared/registry'
+import { categories, descriptionLimit, methods, termsVersion } from '#shared/registry'
 import type { DeclarationFields, DeclarationInput } from '#shared/registry'
 
-const props = defineProps<{ initial?: DeclarationFields, publishing: boolean, error: string }>()
+const props = defineProps<{ initial?: DeclarationFields, submitted?: boolean, publishing: boolean, error: string }>()
 const emit = defineEmits<{
   submit: [data: DeclarationInput & { email: string }]
   save: [data: DeclarationInput]
 }>()
 const { pl } = useAppConfig()
 const { form, owner } = pl
-const accepted = ref(false)
-const email = ref('')
 const fields = reactive({
   author: props.initial?.author ?? '',
   title: props.initial?.title ?? '',
@@ -18,14 +16,21 @@ const fields = reactive({
   description: props.initial?.description ?? '',
   link: props.initial?.link ?? '',
   method: props.initial?.method ?? '',
+  email: '',
   consent: false,
+  termsAccepted: false,
 })
+const { hasDraft, persistent, clearDraft } = useDeclarationDraft(fields, () => !props.initial && !props.submitted)
+
+function resetForm() {
+  if (window.confirm(form.confirmClear)) clearDraft()
+}
 
 function submit() {
-  if (!props.publishing && fields.consent && accepted.value) {
-    const data = { ...fields, termsAccepted: accepted.value, termsVersion }
-    if (props.initial) emit('save', data)
-    else emit('submit', { ...data, email: email.value })
+  if (!props.publishing && fields.consent && fields.termsAccepted) {
+    const { email, ...editable } = fields
+    if (props.initial) emit('save', { ...editable, termsVersion })
+    else emit('submit', { ...editable, email, termsVersion })
   }
 }
 </script>
@@ -40,7 +45,7 @@ function submit() {
       </div>
       <div v-if="!initial" class="field">
         <label for="email">{{ form.email }}</label>
-        <input id="email" v-model.trim="email" type="email" name="email" autocomplete="email" maxlength="254" required aria-describedby="email-note">
+        <input id="email" v-model.trim="fields.email" type="email" name="email" autocomplete="email" maxlength="254" required aria-describedby="email-note">
         <small id="email-note">{{ form.emailHint }}</small>
       </div>
     </fieldset>
@@ -63,7 +68,8 @@ function submit() {
       </div>
       <div class="field">
         <label for="description">{{ form.description }} <span>({{ form.optional }})</span></label>
-        <textarea id="description" v-model="fields.description" name="description" :placeholder="form.hint" maxlength="1000" rows="4" />
+        <textarea id="description" v-model="fields.description" name="description" :placeholder="form.hint" :maxlength="descriptionLimit" rows="7" aria-describedby="description-count" />
+        <small id="description-count" class="character-count">{{ fields.description.length }} / {{ descriptionLimit }} {{ form.characters }}</small>
       </div>
       <div class="field">
         <label for="link">{{ form.link }} <span>({{ form.optional }})</span></label>
@@ -87,10 +93,14 @@ function submit() {
       <span>{{ form.consent }}</span>
     </label>
     <label class="consent">
-      <input v-model="accepted" type="checkbox" name="terms" required :disabled="publishing">
-      <span>{{ owner.accept }} <a class="text-link" href="/regulamin" target="_blank" rel="noopener">{{ owner.terms }}</a> {{ owner.termsSuffix }}</span>
+      <input v-model="fields.termsAccepted" type="checkbox" name="terms" required :disabled="publishing">
+      <span>{{ owner.accept }} <NuxtLink class="text-link" to="/regulamin" :target="initial ? '_blank' : undefined" rel="noopener">{{ owner.terms }}</NuxtLink> {{ owner.termsSuffix }}</span>
     </label>
-    <p class="fine">{{ owner.information }} <a class="text-link" href="/polityka-prywatnosci" target="_blank" rel="noopener">{{ owner.privacy }}</a>.</p>
+    <p class="fine">{{ owner.information }} <NuxtLink class="text-link" to="/polityka-prywatnosci" :target="initial ? '_blank' : undefined" rel="noopener">{{ owner.privacy }}</NuxtLink>.</p>
+    <div v-if="!initial && hasDraft" class="draft-note fine">
+      <span>{{ persistent ? form.draftHint : form.draftMemory }}</span>
+      <button class="text-link" type="button" :disabled="publishing" @click="resetForm">{{ form.clearDraft }}</button>
+    </div>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <button class="button" type="submit" :disabled="publishing">{{ publishing ? (initial ? owner.saving : form.pending) : (initial ? owner.save : form.submit) }}</button>
   </form>

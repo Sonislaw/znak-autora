@@ -70,7 +70,7 @@ async function copyLink() {
         </button>
         <input v-if="manualCopy" readonly :value="url" :aria-label="pl.entry.copy" @focus="($event.target as HTMLInputElement).select()">
         <p class="report-link fine">
-          <NuxtLink class="text-link" to="/regulamin#zgloszenia">{{ pl.legal.report }}</NuxtLink>
+          <NuxtLink class="text-link" :to="{ path: '/zglos-naruszenie', query: { kod: entry.code } }">{{ pl.legal.report }}</NuxtLink>
         </p>
       </article>
       <MarkDownloads :code="entry.code" />

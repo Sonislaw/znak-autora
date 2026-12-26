@@ -21,6 +21,7 @@ function printDocument() {
       <h2>{{ index + 1 }}. {{ section.title }}</h2>
       <p v-for="paragraph in section.paragraphs" :key="paragraph">{{ paragraph }}</p>
       <p v-if="section.id === 'zgloszenia'">
+        <NuxtLink class="text-link" to="/zglos-naruszenie">{{ legal.report }}</NuxtLink> ·
         <a class="text-link" :href="'mailto:' + legal.email">{{ legal.email }}</a>
       </p>
     </section>
