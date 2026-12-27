@@ -1,0 +1,82 @@
+import { expect, test } from '@playwright/test'
+
+const paths = ['/', '/o-projekcie', '/deklaracja', '/rejestr', '/dla-mediow', '/regulamin', '/polityka-prywatnosci']
+
+test.describe('server-rendered search metadata', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('exposes clean public URLs, distinct snippets and structured data without JavaScript', async ({ page, baseURL }) => {
+    const titles = new Set<string>()
+    const descriptions = new Set<string>()
+    for (const path of paths) {
+      const result = await page.goto(path + '?utm_source=test', { waitUntil: 'domcontentloaded' })
+      expect(result?.status()).toBe(200)
+      await expect(page.locator('h1')).toHaveCount(1)
+      await expect(page.locator('img:not([alt]), img:not([width]), img:not([height])')).toHaveCount(0)
+      const canonical = baseURL + path
+      await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', canonical)
+      await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', canonical)
+      await expect(page.locator('meta[name=robots]')).not.toHaveAttribute('content', /noindex/)
+      const title = await page.title()
+      const description = await page.locator('meta[name=description]').getAttribute('content')
+      expect(description?.length).toBeGreaterThan(65)
+      expect(title).toContain('Znak Autora')
+      titles.add(title)
+      descriptions.add(description!)
+      await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', title)
+      await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image')
+      const json = await page.locator('script[type="application/ld+json"]').textContent()
+      const graph = JSON.parse(json!)['@graph']
+      expect(graph).toContainEqual(expect.objectContaining({ url: canonical, description }))
+      expect(graph).toContainEqual(expect.objectContaining({ '@type': path === '/' ? 'WebSite' : 'BreadcrumbList' }))
+    }
+    expect(titles.size).toBe(paths.length)
+    expect(descriptions.size).toBe(paths.length)
+  })
+
+  test('excludes private operations, filters, internal searches, missing pages and APIs', async ({ page, request }) => {
+    for (const path of ['/edycja', '/potwierdz', '/zglos-naruszenie', '/rejestr?kategoria=film', '/rejestr?q=test']) {
+      const result = await page.goto(path, { waitUntil: 'domcontentloaded' })
+      expect(result?.status()).toBe(200)
+      await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/)
+      await expect(page.locator('link[rel=canonical],script[type="application/ld+json"]')).toHaveCount(0)
+      if (!path.includes('?')) expect(result?.headers()['x-robots-tag']).toContain('noindex')
+    }
+    for (const path of ['/d/ZA-000000000000', '/rejestr?strona=999999', '/missing-seo-page']) {
+      expect((await page.goto(path))?.status()).toBe(404)
+      await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/)
+    }
+    expect((await request.get('/api/registry')).headers()['x-robots-tag']).toContain('noindex')
+  })
+})
+
+test('links valid XML from robots and redirects duplicate paths without losing query parameters', async ({ request, page, baseURL }) => {
+  for (const file of ['/robots.txt', '/sitemap.xml']) {
+    expect((await request.head(file)).status()).toBe(200)
+    expect((await request.post(file)).status()).toBe(405)
+  }
+  const robots = await request.get('/robots.txt')
+  expect(robots.status()).toBe(200)
+  expect(robots.headers()['content-type']).toContain('text/plain')
+  expect(await robots.text()).toContain('Sitemap: ' + baseURL + '/sitemap.xml')
+  const map = await request.get('/sitemap.xml')
+  expect(map.status()).toBe(200)
+  expect(map.headers()['content-type']).toContain('application/xml')
+  const urls = await page.evaluate(xml => {
+    const doc = new DOMParser().parseFromString(xml, 'application/xml')
+    if (doc.querySelector('parsererror') || doc.documentElement.namespaceURI !== 'http://www.sitemaps.org/schemas/sitemap/0.9') {
+      throw new Error('Bad sitemap XML')
+    }
+    return Array.from(doc.querySelectorAll('url > loc'), loc => loc.textContent!)
+  }, await map.text())
+  expect(urls.slice(0, paths.length)).toEqual(paths.map(path => baseURL + path))
+  expect(new Set(urls).size).toBe(urls.length)
+  for (const url of urls.slice(paths.length)) {
+    expect(url.startsWith(baseURL + '/d/')).toBe(true)
+    expect(url).toMatch(/\/d\/ZA-[A-F0-9]{12}$/)
+  }
+  expect((await request.get('/sitemap.xml?part=0')).status()).toBe(404)
+  const redirect = await request.get('/rejestr/?kategoria=film', { maxRedirects: 0 })
+  expect(redirect.status()).toBe(308)
+  expect(redirect.headers().location).toBe(baseURL + '/rejestr?kategoria=film')
+})

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { categories, descriptionLimit, methods, termsVersion } from '#shared/registry'
+import { categories, descriptionLimit, isValidWorkLink, methods, termsVersion } from '#shared/registry'
 import type { DeclarationFields, DeclarationInput } from '#shared/registry'
 
 const props = defineProps<{ initial?: DeclarationFields, submitted?: boolean, publishing: boolean, error: string }>()
@@ -21,6 +21,26 @@ const fields = reactive({
   termsAccepted: false,
 })
 const { hasDraft, persistent, clearDraft } = useDeclarationDraft(fields, () => !props.initial && !props.submitted)
+
+const linkInput = useTemplateRef<HTMLInputElement>('linkInput')
+const protocolPattern = /^https?:\/\//i
+const linkProtocol = computed(() => fields.link.match(protocolPattern)?.[0].toLowerCase() ?? 'https://')
+const linkAddress = computed(() => fields.link.replace(protocolPattern, ''))
+
+function updateLink(event: Event) {
+  const input = event.target as HTMLInputElement
+  const value = input.value.trim()
+  const protocol = value.match(protocolPattern)?.[0].toLowerCase() ?? linkProtocol.value
+  const address = value.replace(/^(?:https?:)?\/\//i, '')
+  // Keep the full URL in drafts and submissions, even when only the domain was typed.
+  fields.link = address ? protocol + address : ''
+  if (input.value !== address) input.value = address
+}
+
+watchEffect(() => {
+  const valid = isValidWorkLink(fields.link) && !/^[a-z][a-z\d+.-]*:\/\//i.test(linkAddress.value)
+  linkInput.value?.setCustomValidity(valid ? '' : form.invalidLink)
+})
 
 function resetForm() {
   if (window.confirm(form.confirmClear)) clearDraft()
@@ -72,8 +92,15 @@ function submit() {
         <small id="description-count" class="character-count">{{ fields.description.length }} / {{ descriptionLimit }} {{ form.characters }}</small>
       </div>
       <div class="field">
-        <label for="link">{{ form.link }} <span>({{ form.optional }})</span></label>
-        <input id="link" v-model.trim="fields.link" name="link" type="url" pattern="https?://.+" placeholder="https://" maxlength="2048">
+        <label id="link-label" for="link">{{ form.link }} <span>({{ form.optional }})</span></label>
+        <div class="work-url">
+          <label id="link-prefix" for="link">{{ linkProtocol }}</label>
+          <input
+            id="link" ref="linkInput" name="link" :value="linkAddress" inputmode="url"
+            autocomplete="url" autocapitalize="none" spellcheck="false" maxlength="2048"
+            aria-labelledby="link-label" aria-describedby="link-prefix" @input="updateLink"
+          >
+        </div>
       </div>
     </fieldset>
 

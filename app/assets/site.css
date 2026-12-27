@@ -70,7 +70,7 @@ button:disabled, fieldset:disabled {
   cursor: wait;
 }
 
-:focus-visible {
+:focus-visible, .work-url:focus-within {
   outline: 3px solid #a46818;
   outline-offset: 4px;
 }

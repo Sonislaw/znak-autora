@@ -2,7 +2,7 @@
 definePageMeta({ path: '/o-projekcie' })
 const { pl } = useAppConfig()
 const mission = pl.mission
-useSeoMeta({ title: pl.about, description: mission.lead, ogTitle: pl.about, ogDescription: mission.lead })
+usePublicPage({ path: '/o-projekcie', title: mission.title, description: mission.lead, type: 'AboutPage' })
 </script>
 
 <template>
@@ -14,7 +14,7 @@ useSeoMeta({ title: pl.about, description: mission.lead, ogTitle: pl.about, ogDe
         <p class="lead">{{ mission.lead }}</p>
         <p class="lead">{{ mission.body }}</p>
       </div>
-      <img src="/images/author-at-work.webp" :alt="pl.landing.illustration" width="1456" height="1080">
+      <AuthorIllustration />
     </section>
     <section class="section panel">
       <div class="wrap columns">

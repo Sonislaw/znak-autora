@@ -43,7 +43,7 @@ async function submit() {
     if (status === 410) errorMessage.value = copy.none
     else if (status === 422) errorMessage.value = copy.invalid
     else if (status === 429) errorMessage.value = pl.form.slowDown
-    else errorMessage.value = copy.error + ' ' + pl.legal.email + '.'
+    else errorMessage.value = copy.error + ' ' + pl.contactEmail + '.'
   } finally {
     sending.value = false
   }
@@ -95,7 +95,7 @@ async function submit() {
         <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
         <button class="button" type="submit" :disabled="sending">{{ sending ? copy.sending : copy.submit }}</button>
       </form>
-      <p class="fine">{{ copy.other }} <a class="text-link" :href="'mailto:' + pl.legal.email">{{ pl.legal.email }}</a>.</p>
+      <p class="fine">{{ copy.other }} <a class="text-link" :href="'mailto:' + pl.contactEmail">{{ pl.contactEmail }}</a>.</p>
     </template>
   </div>
 </template>

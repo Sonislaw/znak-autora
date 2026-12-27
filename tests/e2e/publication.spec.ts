@@ -3,6 +3,9 @@ import { readFile } from 'node:fs/promises'
 import { PNG } from 'pngjs'
 import jsQR from 'jsqr'
 
+const contactEmail = 'info@andrzejsobczyk.pl'
+const contactHref = 'mailto:' + contactEmail
+
 const expectedCategories = [
   ['literatura', 'Literatura'],
   ['dziennikarstwo', 'Dziennikarstwo i publicystyka'],
@@ -41,6 +44,37 @@ async function mailbox(request: APIRequestContext, email: string, count = 1) {
   return { verify, edit, code }
 }
 
+test('keeps the protocol visible while typing, pasting and clearing an optional work URL', async ({ page }) => {
+  await page.goto('/deklaracja')
+  const prefix = page.locator('#link-prefix')
+  const address = page.locator('#link')
+  await expect(prefix).toHaveText('https://')
+  await prefix.click()
+  await expect(address).toBeFocused()
+  await address.pressSequentially('example.org/work')
+  await expect(prefix).toBeVisible()
+  await expect(address).toHaveValue('example.org/work')
+  await address.fill('https://example.org/work')
+  await expect(address).toHaveValue('example.org/work')
+  await address.fill('http://example.org/art?size=large#photo')
+  await expect(prefix).toHaveText('http://')
+  await expect(address).toHaveValue('example.org/art?size=large#photo')
+  await address.clear()
+  await expect(prefix).toHaveText('https://')
+  await address.fill('https://example.org/' + 'a'.repeat(120))
+  await address.press('End')
+  await expect(prefix).toBeInViewport({ ratio: 1 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  for (const invalid of ['bad address', 'ftp://example.org', 'https://user:pass@example.org']) {
+    await address.fill(invalid)
+    expect(await address.evaluate(input => (input as HTMLInputElement).checkValidity())).toBe(false)
+  }
+  await address.clear()
+  await expect(address).toHaveValue('')
+  expect(await address.evaluate(input => (input as HTMLInputElement).checkValidity())).toBe(true)
+  await expect(page.locator('.draft-note')).toHaveCount(0)
+})
+
 test('publish and edit with the original email only, without public access requests', async ({ page, baseURL }, testInfo) => {
   test.setTimeout(80000)
   const title = 'Swallow sketch ' + testInfo.project.name
@@ -52,7 +86,7 @@ test('publish and edit with the original email only, without public access reque
   await page.locator('#title').fill(title)
   await page.locator('#category').selectOption({ label: 'Strona internetowa' })
   await page.locator('#description').fill('Dry ink on handmade paper.')
-  await page.locator('#link').fill('https://example.org/art')
+  await page.locator('#link').fill('example.org/art')
   await page.locator('input[value="assisted"]').check()
   await page.locator('button[type="submit"]').click()
   await expect(page).toHaveURL(/\/deklaracja$/)
@@ -74,6 +108,7 @@ test('publish and edit with the original email only, without public access reque
   const entryUrl = page.url()
   const code = entryUrl.split('/').pop()!
   await expect(page.locator('h1')).toHaveText(title)
+  await expect(page.locator('article a[target="_blank"]')).toHaveAttribute('href', 'https://example.org/art')
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', entryUrl)
   await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', entryUrl)
   await expect(page.locator('.success')).toBeVisible()
@@ -136,6 +171,8 @@ test('publish and edit with the original email only, without public access reque
   expect(Object.keys(opened)).toEqual(['entry'])
   expect(opened.entry).not.toHaveProperty('email')
   await expect(page.locator('#author')).toHaveValue('Studio Z')
+  await expect(page.locator('#link-prefix')).toHaveText('https://')
+  await expect(page.locator('#link')).toHaveValue('example.org/art')
   await expect(page.locator('#category')).toHaveValue('strona-internetowa')
   await expect(page).toHaveURL(baseURL + '/edycja')
   await expect(page.locator('#email, input[type="email"]')).toHaveCount(0)
@@ -182,8 +219,14 @@ test('blocks email changes, allows long edits and revokes access upon deletion',
   expect(submitted.status()).toBe(202)
   const { verify, edit, code } = await mailbox(page.request, email)
   const entryUrl = baseURL + '/d/' + code
+  const sitemap = async () => (await page.request.get('/sitemap.xml')).text()
+  expect(await sitemap()).not.toContain(code)
   await page.goto(verify)
   await expect(page).toHaveURL(entryUrl)
+  expect(await sitemap()).toContain('<loc>' + entryUrl + '</loc>')
+  const graph = await page.locator('script[type="application/ld+json"]').textContent()
+  expect(JSON.parse(graph!)['@graph']).toContainEqual(expect.objectContaining({ identifier: code, url: entryUrl }))
+  expect(graph).not.toContain(email)
   const token = new URL(edit).hash.slice(1)
   const other = 'changed-' + testInfo.project.name + '@example.org'
   const change = await page.request.post('/api/ownership', {
@@ -217,8 +260,9 @@ test('blocks email changes, allows long edits and revokes access upon deletion',
   expect((await page.request.get('/api/registry/' + code)).status()).toBe(404)
   expect((await page.request.get('/api/marks/' + code)).status()).toBe(404)
   expect((await page.goto(entryUrl))?.status()).toBe(404)
+  expect(await sitemap()).not.toContain(code)
   await page.goto(edit)
-  await expect(page.locator('.private-panel a[href^="mailto:"]')).toBeVisible()
+  await expect(page.locator('.private-panel a[href^="mailto:"]')).toHaveAttribute('href', contactHref)
   await expect(page.locator('.declaration, #author, #email')).toHaveCount(0)
   expect((await mailbox(page.request, email)).edit).toBe(edit)
 })
@@ -280,7 +324,12 @@ test('links the legal documents before any submission', async ({ page }) => {
   for (const path of ['/regulamin', '/polityka-prywatnosci']) {
     await page.goto(path)
     await expect(page.locator('.legal h1')).toBeVisible()
-    await expect(page.locator('.legal a[href="mailto:info@znakautora.pl"]').first()).toBeVisible()
+    const contacts = page.locator('.legal a[href^="mailto:"]')
+    await expect(contacts).toHaveCount(path === '/regulamin' ? 2 : 1)
+    for (const link of await contacts.all()) {
+      await expect(link).toHaveText(contactEmail)
+      await expect(link).toHaveAttribute('href', contactHref)
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   }
 })
@@ -289,7 +338,7 @@ test('keeps the complete draft through back navigation and reload, then resends 
   test.setTimeout(60000)
   const email = 'draft-' + testInfo.project.name + '@example.org'
   const story = 'My story. '.repeat(130)
-  const input = { author: 'Draft author', email, title: 'Draft work', description: story, link: 'https://example.org/studio' }
+  const input = { author: 'Draft author', email, title: 'Draft work', description: story, link: 'example.org/studio' }
   const headers = { origin: baseURL! }
   await page.goto('/deklaracja')
   for (const [field, value] of Object.entries(input)) await page.locator('#' + field).fill(value)
@@ -301,6 +350,7 @@ test('keeps the complete draft through back navigation and reload, then resends 
   await expect(page.locator('#description-count')).toContainText('1300 / 3000')
   async function checkDraft() {
     for (const [field, value] of Object.entries(input)) await expect(page.locator('#' + field)).toHaveValue(value)
+    await expect(page.locator('#link-prefix')).toHaveText('https://')
     await expect(page.locator('#category')).toHaveValue('podcast')
     for (const control of ['[value="collaboration"]','[name="consent"]','[name="terms"]']) {
       await expect(page.locator(control)).toBeChecked()
@@ -319,6 +369,7 @@ test('keeps the complete draft through back navigation and reload, then resends 
   await page.locator('.declaration button[type="submit"]').click()
   const submitted = await response
   expect(submitted.status()).toBe(202)
+  expect(submitted.request().postDataJSON().link).toBe('https://example.org/studio')
   expect(await submitted.json()).toEqual({ pending: true })
   const { requestId } = submitted.request().postDataJSON()
   await expect(page.locator('.entry-preview h2')).toHaveText(input.title)
@@ -384,6 +435,7 @@ test('reports a published declaration privately with its code and an idempotent 
   await expect(page.locator('footer a[href*="zglos-naruszenie"]')).toHaveAttribute('href', '/zglos-naruszenie?kod=' + code)
   await page.locator('.detail .report-link a').click()
   await expect(page.locator('#report-code')).toHaveValue(code)
+  await expect(page.locator('main a[href^="mailto:"]')).toHaveAttribute('href', contactHref)
   await page.locator('#report-details').fill(report.details)
   await page.locator('#report-email').fill('confidential@example.org')
   await page.locator('#report-name').fill('Reporting artist')
@@ -399,7 +451,7 @@ test('reports a published declaration privately with its code and an idempotent 
   await expect(page.locator('.private-panel')).toContainText(result.id)
   const repeat = await page.request.post('/api/reports', { headers, data: stored.request().postDataJSON() })
   expect(await repeat.json()).toEqual(result)
-  const notifications = async () => (await (await page.request.get('http://127.0.0.1:3976/mailbox?email=info%40znakautora.pl')).json())
+  const notifications = async () => (await (await page.request.get('http://127.0.0.1:3976/mailbox?email=' + encodeURIComponent(contactEmail))).json())
     .filter((mail: { text: string }) => mail.text.includes(result.id))
   await expect.poll(async () => (await notifications()).length).toBe(1)
   expect(JSON.stringify(await notifications())).not.toContain('confidential@example.org')
@@ -463,7 +515,9 @@ test('opens the media page from the footer and copies only the two quoted paragr
     'O projekcie (tekst do zacytowania)', 'Trzy kategorie deklaracji', 'Czego Znak Autora nie robi',
     'Jak to działa', 'Materiały do pobrania', 'Kontakt dla mediów',
   ])
-  await expect(page.getByRole('link', { name: 'info@andrzejsobczyk.pl' })).toHaveAttribute('href', 'mailto:info@andrzejsobczyk.pl')
+  for (const region of ['main', 'footer']) {
+    await expect(page.locator(region).getByRole('link', { name: contactEmail })).toHaveAttribute('href', contactHref)
+  }
   const quote = page.locator('main section').first()
   const paragraphs = await quote.locator('p').allTextContents()
   expect(paragraphs).toHaveLength(2)

@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import type { NuxtError } from '#app'
 
-defineProps<{ error: NuxtError }>()
+const props = defineProps<{ error: NuxtError }>()
 const { pl } = useAppConfig()
+useSeoMeta({
+  title: (props.error.statusCode === 404 ? pl.notFound : pl.error) + ' | ' + pl.name,
+  robots: 'noindex, nofollow',
+})
 </script>
 
 <template>

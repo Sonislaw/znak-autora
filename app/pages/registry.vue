@@ -5,7 +5,6 @@ import type { Category } from '#shared/registry'
 definePageMeta({ path: '/rejestr' })
 const { pl } = useAppConfig()
 const listing = pl.listing
-useSeoMeta({ title: listing.title, description: listing.lead, ogTitle: listing.title, ogDescription: listing.lead })
 const route = useRoute()
 
 const query = computed<{ q: string, kategoria: Category | '', strona: number }>(() => {
@@ -41,6 +40,23 @@ const visibleExamples = computed(() => selectedCategory.value
   ? examples.filter(example => example.category === selectedCategory.value)
   : examples)
 const lastPage = computed(() => Math.ceil((data.value?.total ?? 0) / pageSize))
+const missingPage = computed(() => query.value.strona > 1 && data.value && query.value.strona > lastPage.value)
+const request = useRequestEvent()
+if (request && status.value === 'error') setResponseStatus(request, 503)
+else if (request && missingPage.value) setResponseStatus(request, 404)
+
+usePublicPage(() => {
+  const page = query.value.strona
+  const suffix = page > 1 ? ' · ' + listing.page + ' ' + page : ''
+  return {
+    path: '/rejestr' + (page > 1 ? '?strona=' + page : ''),
+    title: pl.seo.registry + suffix,
+    description: pl.seo.registryDescription + suffix,
+    type: 'CollectionPage',
+    entries: data.value?.items,
+    noindex: filtered.value || Boolean(missingPage.value) || status.value !== 'success',
+  }
+})
 </script>
 
 <template>

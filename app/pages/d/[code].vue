@@ -21,13 +21,31 @@ onMounted(() => {
   published.value = ''
   updated.value = ''
 })
-useSeoMeta({
-  title: () => entry.value ? entry.value.title + ' · ' + entry.value.author : pl.entry.heading,
-  ogTitle: () => entry.value?.title,
-  ogUrl: url,
-  description: () => entry.value ? pl.methods[entry.value.method].title : pl.description,
+function excerpt(text: string, limit: number) {
+  const clean = text.replace(/\s+/gu, ' ').trim()
+  const characters = Array.from(clean)
+  if (characters.length <= limit) return clean
+  return characters.slice(0, limit - 1).join('').replace(/\s+\S*$/u, '') + '…'
+}
+
+usePublicPage(() => {
+  const record = entry.value
+  if (!record) {
+    return { path: '/rejestr', title: missing.value ? pl.entry.missing : pl.entry.unavailable, description: '', noindex: true }
+  }
+  const method = pl.methods[record.method]
+  const description = [
+    excerpt(record.author, 45) + ' · ' + pl.fields[record.category] + '.',
+    method.title + '.',
+    record.description || method.text,
+  ].join(' ')
+  return {
+    path: '/d/' + record.code,
+    title: excerpt(record.title, 64) + ' · ' + excerpt(record.author, 36),
+    description: excerpt(description, 165),
+    declaration: record,
+  }
 })
-useHead({ link: [{ rel: 'canonical', href: url }] })
 
 async function copyLink() {
   try {

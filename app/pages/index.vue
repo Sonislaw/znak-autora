@@ -4,7 +4,7 @@ import { methods } from '#shared/registry'
 const { pl } = useAppConfig()
 const home = pl.landing
 const icons = ['i-lucide-pen-line', 'i-lucide-book-open', 'i-lucide-qr-code']
-useSeoMeta({ title: pl.title, ogTitle: pl.title, ogDescription: pl.description })
+usePublicPage({ path: '/', title: pl.seo.home, description: pl.description })
 </script>
 
 <template>
@@ -22,10 +22,7 @@ useSeoMeta({ title: pl.title, ogTitle: pl.title, ogDescription: pl.description }
           <li v-for="benefit in home.benefits" :key="benefit">{{ benefit }}</li>
         </ul>
       </div>
-      <img
-        class="hero-art" src="/images/author-at-work.webp" :alt="home.illustration"
-        width="1456" height="1080" fetchpriority="high"
-      >
+      <AuthorIllustration class="hero-art" />
     </section>
     <section class="panel section">
       <div class="wrap">

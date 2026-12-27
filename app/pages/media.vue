@@ -4,28 +4,15 @@ import { methods } from '#shared/registry'
 definePageMeta({ path: '/dla-mediow' })
 const { pl } = useAppConfig()
 const media = pl.media
-const socialTitle = media.title + ' | ' + pl.name
-const socialImage = new URL('/media/social-preview.jpg', useRuntimeConfig().public.siteUrl).href
-useSeoMeta({
-  title: media.title,
-  description: media.description,
-  ogTitle: socialTitle,
-  ogDescription: media.description,
-  ogImage: socialImage,
-  ogImageWidth: 1200,
-  ogImageHeight: 630,
-  ogImageAlt: pl.name + ' — ' + pl.title,
-  twitterCard: 'summary_large_image',
-  twitterTitle: socialTitle,
-  twitterDescription: media.description,
-  twitterImage: socialImage,
+usePublicPage({
+  path: '/dla-mediow', title: media.title, description: media.description, image: '/media/social-preview.jpg',
 })
 
 const assets = [
-  { title: media.logo, file: 'author-mark-green', svg: '/images/author-mark-green.svg' },
-  { title: media.sample, file: 'author-mark-qr', svg: '/images/author-mark-qr.svg' },
-  { title: pl.home, file: 'homepage' },
-  { title: media.record, file: 'registry-entry' },
+  { title: media.logo, file: 'author-mark-green', width: 574, height: 298, svg: '/images/author-mark-green.svg' },
+  { title: media.sample, file: 'author-mark-qr', width: 888, height: 953, svg: '/images/author-mark-qr.svg' },
+  { title: pl.home, file: 'homepage', width: 640, height: 364 },
+  { title: media.record, file: 'registry-entry', width: 640, height: 532 },
 ]
 
 const quote = useTemplateRef('quote')
@@ -60,7 +47,7 @@ async function copyText() {
         <p class="subtitle">{{ pl.title }}</p>
         <p class="lead">{{ media.intro }}</p>
       </div>
-      <img src="/images/author-at-work.webp" :alt="pl.landing.illustration" width="1456" height="1080">
+      <AuthorIllustration />
     </header>
 
     <section class="panel">
@@ -74,7 +61,7 @@ async function copyText() {
           <p v-if="manualCopy" class="fine" role="status">{{ media.manualCopy }}</p>
         </div>
         <div ref="quote">
-          <p>{{ pl.name }} (<a class="text-link" href="http://znakautora.pl/">znakautora.pl</a>) {{ media.project }}</p>
+          <p>{{ pl.name }} (<a class="text-link" href="https://znakautora.pl/">znakautora.pl</a>) {{ media.project }}</p>
           <p>{{ media.origin }}</p>
         </div>
       </div>
@@ -111,7 +98,10 @@ async function copyText() {
         <div class="materials">
           <figure v-for="asset in assets" :key="asset.file">
             <div class="preview">
-              <img :src="asset.svg || '/media/' + asset.file + '-preview.webp'" alt="" loading="lazy">
+              <img
+                :src="asset.svg || '/media/' + asset.file + '-preview.webp'"
+                :width="asset.width" :height="asset.height" alt="" loading="lazy"
+              >
             </div>
             <figcaption>{{ asset.title }}</figcaption>
             <div class="formats">
@@ -135,7 +125,7 @@ async function copyText() {
 
     <section class="wrap media-row">
       <h2>{{ media.contactTitle }}</h2>
-      <p>{{ media.contact }} <a class="text-link" :href="'mailto:' + media.email">{{ media.email }}</a></p>
+      <p>{{ media.contact }} <a class="text-link" :href="'mailto:' + pl.contactEmail">{{ pl.contactEmail }}</a></p>
     </section>
   </article>
 </template>

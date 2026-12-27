@@ -257,3 +257,17 @@ it('accepts private reports once per request only for a published declaration', 
   const stored = await db.query('select code, details, email from author_registry.reports where id=$1', [receipt.id])
   expect(stored.rows).toEqual([{ code, details: form.details, email: form.email }])
 })
+
+it('lists only public codes in the sitemap, with stable paging and no anonymous RPC access', async () => {
+  await db.exec('set role service_role')
+  const before = await rpc('sitemap', { offset: 0, size: 10000 })
+  const pending = await submit()
+  const published = await publish()
+  const offset = Number(before.total)
+  expect(await rpc('sitemap', { offset, size: 1 })).toEqual({ total: offset + 1, codes: [published] })
+  expect(await rpc('sitemap', { offset: offset + 1, size: 1 })).toEqual({ total: offset + 1, codes: [] })
+  expect(JSON.stringify(await rpc('sitemap', { offset: 0, size: 10000 }))).not.toContain(pending)
+  await db.exec('set role anon')
+  await expect(rpc('sitemap', { offset: 0, size: 1 })).rejects.toMatchObject({ code: '42501' })
+  await db.exec('reset role')
+})

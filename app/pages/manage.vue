@@ -128,7 +128,7 @@ async function erase() {
         <h1>{{ state === 'unavailable' ? pl.error : owner.expired }}</h1>
         <p class="lead">{{ state === 'unavailable' ? owner.temporaryError : owner.editInvalid }}</p>
         <p v-if="state === 'invalid'">
-          {{ owner.contact }} <a class="text-link" :href="'mailto:' + pl.legal.email">{{ pl.legal.email }}</a>
+          {{ owner.contact }} <a class="text-link" :href="'mailto:' + pl.contactEmail">{{ pl.contactEmail }}</a>
         </p>
         <NuxtLink class="button secondary compact" to="/rejestr">{{ pl.browse }}</NuxtLink>
       </template>

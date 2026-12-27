@@ -51,7 +51,10 @@ export default defineNuxtConfig({
     head: {
       htmlAttrs: { lang: 'pl' },
       meta: [{ name: 'color-scheme', content: 'only light' }],
-      link: [{ rel: 'icon', href: '/images/author-mark-green.svg', type: 'image/svg+xml' }],
+      link: [
+        { rel: 'icon', href: '/favicon.png', type: 'image/png', sizes: '96x96' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png', sizes: '180x180' },
+      ],
     },
   },
   typescript: { strict: true },
@@ -61,8 +64,17 @@ export default defineNuxtConfig({
 function polishContent() {
   return {
     name: 'Znak Autora',
+    contactEmail: 'info@andrzejsobczyk.pl',
     title: 'Za tym dziełem stoi człowiek.',
-    description: 'Znak Autora to niezależna inicjatywa twórców. Opisz, jak powstało dzieło, opublikuj deklarację i pobierz własne oznaczenie z kodem QR.',
+    description: 'Pokaż, jak powstała Twoja praca i czy korzystasz z AI. Bezpłatnie opublikuj deklarację w rejestrze Znaku Autora i pobierz oznaczenie z kodem QR.',
+    seo: {
+      home: 'Deklaracje twórców o udziale AI w dziełach',
+      declare: 'Złóż deklarację twórcy i pobierz znak z kodem QR',
+      registry: 'Rejestr deklaracji twórców',
+      registryDescription: 'Sprawdź, jak powstało dzieło i jaką rolę odegrała w nim sztuczna inteligencja. Znajdź publiczną deklarację po tytule, autorze lub kodzie.',
+      terms: 'Poznaj zasady publikacji, edycji i usuwania deklaracji w rejestrze Znak Autora. Sprawdź, jak korzystać z oznaczenia QR i zgłaszać naruszenia.',
+      privacy: 'Sprawdź, które dane twórców są publiczne, jak Znak Autora chroni adresy e-mail i jak skorzystać z prawa do poprawienia lub usunięcia danych.',
+    },
     declare: 'Złóż deklarację',
     browse: 'Przeglądaj rejestr',
     registry: 'Rejestr',
@@ -117,7 +129,6 @@ function polishContent() {
       termsTitle: 'Regulamin',
       privacyTitle: 'Polityka prywatności',
       contact: 'Andrzej Sobczyk',
-      email: 'info@znakautora.pl',
       report: 'Zgłoś naruszenie',
       version: 'Obowiązuje od',
       print: 'Drukuj lub zapisz jako PDF',
@@ -209,6 +220,7 @@ function polishContent() {
       confirmClear: 'Usunąć szkic wraz z danymi i zaznaczeniami?',
       optional: 'opcjonalnie',
       link: 'Link do dzieła',
+      invalidLink: 'Wpisz poprawny adres strony, np. przyklad.pl/dzielo.',
       consent: 'Potwierdzam, że deklaracja jest zgodna z prawdą. Mam prawo opublikować podane treści i chcę udostępnić podpis, dane o dziele oraz sposób jego powstania w publicznym rejestrze.',
       submit: 'Wyślij link do publikacji',
       pending: 'Wysyłamy…',
@@ -282,7 +294,6 @@ function polishContent() {
       record: 'Wpis w rejestrze',
       contactTitle: 'Kontakt dla mediów',
       contact: 'Pytania, wywiady i współpraca:',
-      email: 'info@andrzejsobczyk.pl',
     },
     mission: {
       title: 'Ludzka twórczość w czasach AI',

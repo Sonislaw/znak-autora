@@ -1,8 +1,6 @@
 <script setup lang="ts">
 const { pl } = useAppConfig()
 const route = useRoute()
-const origin = new URL(useRuntimeConfig().public.siteUrl).origin
-const pageUrl = computed(() => origin + route.path)
 const menuOpen = ref(false)
 const menuButton = ref<HTMLButtonElement>()
 const year = new Date().getFullYear()
@@ -18,11 +16,8 @@ function closeMenu() {
 
 useHead({
   titleTemplate: title => title ? title + ' | ' + pl.name : pl.name,
-  link: [{ rel: 'canonical', href: pageUrl }],
 })
 useSeoMeta({
-  description: pl.description,
-  ogUrl: pageUrl,
   ogSiteName: pl.name,
   ogLocale: 'pl_PL',
   ogType: 'website',
@@ -77,7 +72,7 @@ useSeoMeta({
           <NuxtLink to="/deklaracja">{{ pl.declare }}</NuxtLink>
           <NuxtLink to="/o-projekcie#pytania">{{ pl.faq }}</NuxtLink>
           <NuxtLink :to="{ path: '/zglos-naruszenie', query: { kod: route.params.code } }">{{ pl.legal.report }}</NuxtLink>
-          <a :href="'mailto:' + pl.legal.email">{{ pl.legal.email }}</a>
+          <a :href="'mailto:' + pl.contactEmail">{{ pl.contactEmail }}</a>
         </div>
       </div>
       <div class="copyright">© {{ year }} {{ pl.name }} · znakautora.pl</div>

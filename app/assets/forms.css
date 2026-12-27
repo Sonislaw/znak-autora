@@ -40,7 +40,7 @@
   color: var(--muted);
 }
 
-.field input, .detail input, .field select, .field textarea, .search input {
+.field input, .detail input, .field select, .field textarea, .search input, .work-url {
   display: block;
   width: 100%;
   min-height: 3.1rem;
@@ -49,6 +49,29 @@
   border-radius: .5rem;
   background-color: var(--light);
   line-height: 1.5;
+}
+
+.work-url {
+  display: flex;
+  padding: 0;
+}
+
+.work-url label {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding-left: .95rem;
+  color: var(--muted);
+  cursor: text;
+  user-select: none;
+}
+
+.work-url input {
+  min-width: 0;
+  min-height: 0;
+  padding-left: .08em;
+  border: 0;
+  outline: none;
 }
 
 .field :is(input, textarea)::placeholder, .search input::placeholder {

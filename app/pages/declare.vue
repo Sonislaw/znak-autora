@@ -4,7 +4,7 @@ import type { Category, DeclarationInput, Method } from '#shared/registry'
 definePageMeta({ path: '/deklaracja' })
 const { pl } = useAppConfig()
 const { form, owner } = pl
-useSeoMeta({ title: pl.declare, description: form.lead, ogTitle: pl.declare, ogDescription: form.lead })
+usePublicPage({ path: '/deklaracja', title: pl.seo.declare, description: form.lead })
 const publishing = ref(false)
 const errorMessage = ref('')
 const sentTo = ref('')

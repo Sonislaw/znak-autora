@@ -23,6 +23,17 @@ export const methods = ['human', 'assisted', 'collaboration'] as const
 export const pageSize = 12
 export const descriptionLimit = 3000
 
+export function isValidWorkLink(value: string) {
+  if (!value) return true
+  if (value.length > 2048 || !/^https?:\/\/[^\s\\]+$/i.test(value)) return false
+  try {
+    const url = new URL(value)
+    return !url.username && !url.password && Boolean(url.hostname) && url.href.length <= 2048
+  } catch {
+    return false
+  }
+}
+
 const entryRules = new Intl.PluralRules('pl-PL')
 export function entryCount(count: number) {
   const form = entryRules.select(count)

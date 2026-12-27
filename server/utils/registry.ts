@@ -1,18 +1,9 @@
 import type { H3Event } from 'h3'
 import { z } from 'zod'
-import { categories, descriptionLimit, methods, termsVersion } from '#shared/registry'
+import { categories, descriptionLimit, isValidWorkLink, methods, termsVersion } from '#shared/registry'
 import type { RegistryResults } from '#shared/registry'
 
-const webLink = z.string().trim().max(2048).refine((value) => {
-  if (!value) return true
-  if (!/^https?:\/\/[^\s\\]+$/i.test(value)) return false
-  try {
-    const url = new URL(value)
-    return !url.username && !url.password && Boolean(url.hostname)
-  } catch {
-    return false
-  }
-}).transform(value => value ? new URL(value).href : '').pipe(z.string().max(2048))
+const webLink = z.string().trim().refine(isValidWorkLink).transform(value => value ? new URL(value).href : '')
 
 export const emailSchema = z.string().trim().max(254).pipe(z.email())
 export const declarationSchema = z.strictObject({
@@ -36,7 +27,7 @@ export const searchSchema = z.object({
 
 export const codePattern = /^ZA-[A-F0-9]{12}$/
 
-export async function registryRpc<T>(event: H3Event, name: 'za_search' | 'za_submit' | 'za_confirm' | 'za_open' | 'za_save' | 'za_delete' | 'za_discard' | 'za_resend' | 'za_report', body: Record<string, unknown>) {
+export async function registryRpc<T>(event: H3Event, name: 'za_search' | 'za_sitemap' | 'za_submit' | 'za_confirm' | 'za_open' | 'za_save' | 'za_delete' | 'za_discard' | 'za_resend' | 'za_report', body: Record<string, unknown>) {
   const config = useRuntimeConfig(event)
   const { supabaseUrl, supabasePublishableKey } = config.public
   const apiKey = name === 'za_search' ? supabasePublishableKey : config.supabaseSecretKey
@@ -112,7 +103,7 @@ export async function notifyRegistryOperator(event: H3Event, code: string, id: s
   const text = 'Nowe zgłoszenie dotyczące deklaracji ' + code + '.\n' + url
     + '\n\nNumer zgłoszenia ' + id + '\nSzczegóły znajdziesz w Supabase w tabeli author_registry.reports.'
   await deliverRegistryMail(event, {
-    email: pl.legal.email, subject, text, html: '<p>' + text.replaceAll('\n', '<br>') + '</p>',
+    email: pl.contactEmail, subject, text, html: '<p>' + text.replaceAll('\n', '<br>') + '</p>',
     reference: tokenDigest('report/' + id),
   })
 }
