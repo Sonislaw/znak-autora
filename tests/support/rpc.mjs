@@ -3,9 +3,9 @@ import { testDatabase } from './database.mjs'
 
 const db = await testDatabase()
 // Isolate each browser project from the operator mailbox and its delivery limits.
-await db.exec("insert into author_registry.admin_accounts values ('admin-chromium@example.org'), ('admin-mobile@example.org')")
+await db.exec("insert into author_registry.admin_accounts values ('admin-chromium@example.org'), ('admin-mobile@example.org'), ('partners-chromium@example.org'), ('partners-mobile@example.org')")
 const mail = []
-const allowed = new Set(['za_submit', 'za_confirm', 'za_open', 'za_save', 'za_delete', 'za_discard', 'za_search', 'za_sitemap', 'za_resend', 'za_report', 'za_admin', 'za_admin_auth'])
+const allowed = new Set(['za_submit', 'za_confirm', 'za_open', 'za_save', 'za_delete', 'za_discard', 'za_search', 'za_sitemap', 'za_resend', 'za_report', 'za_admin', 'za_admin_auth', 'za_partners', 'za_admin_partners'])
 
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://127.0.0.1:3976')

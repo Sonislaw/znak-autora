@@ -5,6 +5,8 @@ const publicPages: Record<string, string> = {
   '/deklaracja': '2026-12-27',
   '/rejestr': '2026-12-27',
   '/dla-mediow': '2026-12-27',
+  '/materialy': '2026-12-27',
+  '/partnerzy': '2026-12-27',
   '/regulamin': '2026-12-27',
   '/polityka-prywatnosci': '2026-12-27',
 }
@@ -14,6 +16,7 @@ interface SitemapData {
   codes: string[]
   dates: Record<string, string>
   latest: string | null
+  partners: string | null
   parts: string[] | null
 }
 
@@ -42,7 +45,7 @@ export default defineEventHandler(async (event) => {
   }
   const page = Number(part ?? 1)
   const offset = (page - 1) * partSize
-  const { codes, total, dates, latest, parts } = await registryRpc<SitemapData>(event, 'za_sitemap', {
+  const { codes, total, dates, latest, partners, parts } = await registryRpc<SitemapData>(event, 'za_sitemap', {
     size: partSize, offset, index: !part,
   })
   if (page > 1 && offset >= total) throw createError({ statusCode: 404, statusMessage: 'Sitemap not found' })
@@ -52,10 +55,10 @@ export default defineEventHandler(async (event) => {
 
   setHeader(event, 'Content-Type', 'application/xml; charset=utf-8')
   setHeader(event, 'Cache-Control', 'no-cache')
-  const pages = Object.entries(publicPages).map(([path, date]) => ({
-    loc: origin + path,
-    lastmod: path === '/rejestr' && latest && latest > date ? latest : date,
-  }))
+  const pages = Object.entries(publicPages).map(([path, date]) => {
+    const changed = path === '/rejestr' ? latest : path === '/partnerzy' ? partners : null
+    return { loc: origin + path, lastmod: changed && changed > date ? changed : date }
+  })
   if (!part && total > partSize) {
     if (parts?.length !== Math.ceil(total / partSize)) {
       throw createError({ statusCode: 503, statusMessage: 'Sitemap index unavailable' })

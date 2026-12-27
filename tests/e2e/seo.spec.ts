@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-const paths = ['/', '/o-projekcie', '/deklaracja', '/rejestr', '/dla-mediow', '/regulamin', '/polityka-prywatnosci']
+const paths = ['/', '/o-projekcie', '/deklaracja', '/rejestr', '/dla-mediow', '/materialy', '/partnerzy', '/regulamin', '/polityka-prywatnosci']
 
 test.describe('server-rendered search metadata', () => {
   test.use({ javaScriptEnabled: false })

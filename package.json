@@ -9,6 +9,7 @@
     "scripts": {
         "dev": "nuxt dev --host 127.0.0.1",
         "build": "nuxt build",
+        "generate:promotions": "node --experimental-strip-types scripts/generate-promotions.mjs",
         "generate:marks": "node --experimental-strip-types scripts/generate-marks.mjs",
         "postinstall": "nuxt prepare",
         "typecheck": "nuxt typecheck",

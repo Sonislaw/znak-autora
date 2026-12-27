@@ -1,12 +1,26 @@
 import { z } from 'zod'
 import { adminFilters } from '#shared/admin'
+import { partnerLink } from '#shared/partners'
 import { categories } from '#shared/registry'
 
 const code = z.string().regex(codePattern)
 const page = z.number().int().min(1).max(1000000).default(1)
 const target = { code, revision: z.number().int().positive() }
 const fields = declarationSchema.omit({ email: true, consent: true, termsAccepted: true, termsVersion: true })
+const partnerTarget = { id: z.uuid(), revision: target.revision }
+const partnerForm = z.strictObject({
+  name: z.string().trim().min(1).max(160).regex(/^[^\r\n]+$/),
+  link: z.string().max(2048).transform(partnerLink).pipe(z.string()).default(''),
+  description: z.string().trim().max(200).default(''),
+  city: z.string().trim().max(100).default(''),
+  visible: z.boolean().default(true),
+})
 const actions = z.discriminatedUnion('action', [
+  z.strictObject({ action: z.literal('adminPartnerList') }),
+  z.strictObject({ action: z.literal('adminPartnerCreate'), form: partnerForm }),
+  z.strictObject({ action: z.literal('adminPartnerEdit'), ...partnerTarget, form: partnerForm }),
+  z.strictObject({ action: z.literal('adminPartnerVisibility'), ...partnerTarget, visible: z.boolean() }),
+  z.strictObject({ action: z.literal('adminPartnerDelete'), ...partnerTarget, confirmation: z.string().min(1).max(160) }),
   z.strictObject({ action: z.literal('adminLogin'), email: emailSchema.transform(email => email.toLowerCase()) }),
   z.strictObject({ action: z.literal('adminVerify'), otp: z.string().trim().toUpperCase().regex(/^[A-F0-9]{8}$/) }),
   z.strictObject({ action: z.literal('adminLogout') }),
@@ -92,5 +106,6 @@ export default defineEventHandler(async (event) => {
     return registryRpc(event, 'za_admin', { action: 'adminList', session: tokenDigest(session) })
   }
   if (!session) throw unauthorized()
-  return registryRpc(event, 'za_admin', { ...input, session: tokenDigest(session) })
+  const rpc = action.startsWith('adminPartner') ? 'za_admin_partners' : 'za_admin'
+  return registryRpc(event, rpc, { ...input, session: tokenDigest(session) })
 })

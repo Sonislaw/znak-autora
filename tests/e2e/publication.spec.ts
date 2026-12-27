@@ -756,3 +756,117 @@ test('secures the operator dashboard and moderates a declaration without losing 
   expect((await api({ action: 'adminList' })).status()).toBe(401)
   expect(await page.locator('main').textContent()).not.toContain(creator)
 })
+
+test('downloads promotional artwork and copies a responsive HTTPS embed for every banner', async ({ page, context, baseURL }) => {
+  await context.grantPermissions(['clipboard-write', 'clipboard-read'], { origin: baseURL })
+  await page.goto('/')
+  await page.locator('footer a[href="/materialy"]').click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Materiały do pobrania')
+  await expect(page.locator('main h2')).toHaveText([
+    'Grafiki do social mediów', 'Banery na stronę internetową', 'Zasady używania', 'Zostań partnerem',
+  ])
+  const formats = [[1080, 1080], [1080, 1920], [1200, 630], [728, 90], [300, 250], [468, 60]]
+  const downloads = page.locator('main a[download]')
+  await expect(downloads).toHaveCount(6)
+  for (const [index, dimensions] of formats.entries()) {
+    const [download] = await Promise.all([page.waitForEvent('download'), downloads.nth(index).click()])
+    const { width, height } = PNG.sync.read(await readFile(await download.path()))
+    expect([width, height]).toEqual(dimensions)
+    expect(download.suggestedFilename()).toContain(dimensions.join('x') + '.png')
+  }
+  for (const figure of await page.locator('figure.banner').all()) {
+    const image = figure.locator('img')
+    await image.scrollIntoViewIfNeeded()
+    await image.evaluate((img: HTMLImageElement) => img.decode())
+    const button = figure.getByRole('button')
+    await button.click()
+    await expect(button).toContainText('Kod skopiowany')
+    const copied = await page.evaluate(async () => {
+      const doc = new DOMParser().parseFromString(await navigator.clipboard.readText(), 'text/html')
+      const img = doc.querySelector('a > img')!
+      return [doc.querySelector('a')!.getAttribute('href'), img.getAttribute('src'), img.getAttribute('width'), img.getAttribute('height')]
+    })
+    expect(copied).toEqual(['https://znakautora.pl', 'https://znakautora.pl' + await image.getAttribute('src'),
+      await image.getAttribute('width'), await image.getAttribute('height')])
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.locator('main a[href="/partnerzy"]').click()
+  await expect(page.locator('main h1')).toHaveText('Partnerzy')
+  await expect(page.locator('.join a[href^="mailto:"]')).toHaveAttribute('href', contactHref)
+  await page.locator('main a[href="/materialy"]').click()
+  await expect(page.locator('main h1')).toHaveText('Materiały do pobrania')
+})
+
+test('manages partners through the protected dashboard and publishes only visible rows', async ({ page, baseURL, request }, testInfo) => {
+  const name = 'Studio ' + testInfo.project.name
+  const email = 'partners-' + testInfo.project.name + '@example.org'
+  const headers = { origin: baseURL! }
+  const action = (data: object) => page.request.post('/api/admin', { headers, data })
+  expect((await action({ action: 'adminPartnerList' })).status()).toBe(401)
+  expect((await action({ action: 'adminPartnerCreate', form: { name } })).status()).toBe(401)
+  const button = (label: string) => page.getByRole('button', { name: label, exact: true })
+  const fits = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.goto('/admin')
+  await page.locator('#admin-email').fill(email)
+  await button('Wyślij kod').click()
+  await expect(page.locator('#admin-otp')).toBeVisible()
+  const messages = await (await request.get('http://127.0.0.1:3976/mailbox?email=' + encodeURIComponent(email))).json()
+  await page.locator('#admin-otp').fill(messages[0].text.match(/\b[A-F0-9]{8}\b/)[0])
+  await button('Zaloguj się').click()
+  await button('Partnerzy').click()
+  for (const form of [{ name: '  ' }, { name, description: 'a'.repeat(201) }, { name, link: 'javascript:alert(1)' }]) {
+    expect((await action({ action: 'adminPartnerCreate', form })).status()).toBe(422)
+  }
+  await button('Dodaj partnera').click()
+  await expect(page.locator('.editor button[type="submit"]')).toBeDisabled()
+  await page.locator('#partner-name').fill(name)
+  await page.locator('#partner-link').fill('example.org/work')
+  await page.locator('#partner-description').fill('Illustration and prints')
+  await page.locator('#partner-city').fill('Gdańsk')
+  await fits()
+  await button('Dodaj partnera').click()
+  const row = page.locator('.partner-row').filter({ hasText: name })
+  await expect(row.locator('.badge')).toHaveText('Widoczny')
+  await expect(row.locator('.meta')).toContainText('Data dodania')
+  await fits()
+  const visitor = await page.context().browser()!.newPage({ baseURL, javaScriptEnabled: false })
+  try {
+    await visitor.goto('/partnerzy')
+    const partner = visitor.locator('.directory li').filter({ hasText: name })
+    await expect(partner.locator('h2 a')).toHaveAttribute('href', 'https://example.org/work')
+    await expect(partner).toContainText('Gdańsk')
+    await expect(partner).toContainText('Illustration and prints')
+    expect(await visitor.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await row.getByRole('button', { name: 'Ukryj na stronie' }).click()
+    await expect(row.locator('.badge')).toHaveText('Ukryty')
+    await visitor.reload()
+    await expect(partner).toHaveCount(0)
+    expect(await visitor.content()).not.toContain(name)
+    expect(await (await request.get('/api/partners')).text()).not.toContain(name)
+    await row.getByRole('button', { name: 'Edytuj partnera' }).click()
+    await expect(page.locator('.publish input')).not.toBeChecked()
+    await page.locator('#partner-link').fill('')
+    await page.locator('#partner-description').fill('Updated text')
+    await button('Zapisz zmiany').click()
+    await expect(row).toContainText('Updated text')
+    await row.getByRole('button', { name: 'Pokaż na stronie' }).click()
+    await expect(row.locator('.badge')).toHaveText('Widoczny')
+    await visitor.reload()
+    await expect(partner).toContainText('Updated text')
+    await expect(partner.locator('a')).toHaveCount(0)
+    await row.getByRole('button', { name: 'Usuń partnera' }).click()
+    await page.locator('#partner-confirm').fill(name.toLowerCase())
+    await expect(button('Usuń bezpowrotnie')).toBeDisabled()
+    await page.locator('#partner-confirm').fill(name)
+    await button('Usuń bezpowrotnie').click()
+    await expect(row).toHaveCount(0)
+    await visitor.reload()
+    await expect(partner).toHaveCount(0)
+    await button('Deklaracje').click()
+    await expect(page.locator('main h1')).toHaveText('Deklaracje')
+    await button('Wyloguj się').click()
+    await expect(page.locator('#admin-email')).toBeVisible()
+  } finally {
+    await visitor.close()
+  }
+})

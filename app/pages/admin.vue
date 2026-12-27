@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { AdminPartner, PartnerAction } from '#shared/partners'
 import { adminFilters } from '#shared/admin'
 import type { AdminEntry, AdminFilter, AdminListing } from '#shared/admin'
 import { categories, entryCount, formattedDate, pageSize } from '#shared/registry'
@@ -16,6 +17,8 @@ const error = ref('')
 const notice = ref('')
 const list = shallowRef<AdminListing>()
 const selected = shallowRef<AdminEntry>()
+const partners = shallowRef<AdminPartner[]>()
+const partnerLabels = pl.partners.admin
 const query = ref('')
 const category = ref('')
 const filter = ref<AdminFilter>('all')
@@ -33,6 +36,7 @@ function clearPrivateState(message = '') {
   clearTimeout(expiry)
   clearInterval(countdown)
   list.value = undefined
+  partners.value = undefined
   selected.value = undefined
   email.value = otp.value = query.value = category.value = notice.value = ''
   filter.value = 'all'
@@ -59,6 +63,8 @@ async function run(operation: () => Promise<void>) {
     if (list.value) window.scrollTo(0, 0)
     if (status === 401 && (list.value || loginStep.value === 'checking')) clearPrivateState(t.expired)
     else if (status === 401 || (status === 422 && loginStep.value === 'otp')) error.value = t.invalid
+    else if (partners.value && (status === 409 || status === 410)) error.value = partnerLabels.changed
+    else if (partners.value && status === 422) error.value = partnerLabels.invalid
     else if (status === 409) error.value = t.changed
     else if (status === 410) error.value = t.gone
     else if (status === 422) error.value = t.badData
@@ -73,6 +79,7 @@ async function run(operation: () => Promise<void>) {
 
 function showList(result: AdminListing, nextPage: number, nextFilter: AdminFilter) {
   list.value = result
+  partners.value = undefined
   selected.value = undefined
   loginStep.value = 'email'
   page.value = nextPage
@@ -169,6 +176,22 @@ function changeEntry(change: { action: string, [key: string]: unknown }) {
   })
 }
 
+function managePartners(change: PartnerAction = { action: 'adminPartnerList' }) {
+  return run(async () => {
+    const { items } = await request<{ items: AdminPartner[] }>(change)
+    selected.value = undefined
+    partners.value = items
+    if (change.action !== 'adminPartnerList') {
+      clearNuxtData('public-partners')
+      notice.value = change.action === 'adminPartnerCreate' ? partnerLabels.added
+        : change.action === 'adminPartnerDelete' ? partnerLabels.removed
+          : change.action === 'adminPartnerEdit' ? partnerLabels.saved
+            : change.visible ? partnerLabels.shown : partnerLabels.concealed
+    }
+    window.scrollTo(0, 0)
+  })
+}
+
 function onPageShow(event: PageTransitionEvent) {
   if (event.persisted) resume()
 }
@@ -229,13 +252,18 @@ onBeforeUnmount(() => {
         <p class="eyebrow">{{ t.title }}</p>
         <button type="button" class="logout" :disabled="busy" @click="logout">{{ t.logout }} <UIcon name="i-lucide-log-out" /></button>
       </div>
+      <div class="admin-sections" role="group" :aria-label="partnerLabels.sections">
+        <button type="button" :aria-pressed="!partners" :disabled="busy" @click="search(page)">{{ t.entries }}</button>
+        <button type="button" :aria-pressed="!!partners" :disabled="busy" @click="managePartners()">{{ pl.partners.title }}</button>
+      </div>
       <button v-if="selected" type="button" class="text-link" :disabled="busy" @click="search(page)">
         <UIcon name="i-lucide-arrow-left" /> {{ t.back }}
       </button>
       <p v-if="notice" role="status" class="message">{{ notice }}</p>
       <p v-if="error" role="alert" class="message error">{{ error }}</p>
+      <AdminPartners v-if="partners" :items="partners" :busy="busy" @change="managePartners" />
       <AdminDeclaration
-        v-if="selected" :key="selected.code + '-' + selected.revision" :entry="selected" :busy="busy" :report-page="reportPage"
+        v-else-if="selected" :key="selected.code + '-' + selected.revision" :entry="selected" :busy="busy" :report-page="reportPage"
         @change="changeEntry" @page="openEntry(selected.code, $event)"
       />
       <section v-else>
@@ -293,6 +321,26 @@ onBeforeUnmount(() => {
 .console {
   padding-block: clamp(2.5rem, 5vw, 4.5rem) var(--section);
   overflow-wrap: anywhere;
+}
+
+.admin-sections {
+  display: flex;
+  gap: 1.75rem;
+  margin-bottom: 1.8rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.admin-sections button {
+  margin-bottom: -1px;
+  padding: .65rem .15rem;
+  border-bottom: 3px solid transparent;
+  color: var(--muted);
+  font-weight: 650;
+}
+
+.admin-sections button:where([aria-pressed="true"], :hover) {
+  border-color: var(--pine);
+  color: var(--pine);
 }
 
 .sign-in {

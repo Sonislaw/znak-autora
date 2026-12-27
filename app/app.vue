@@ -64,6 +64,8 @@ useSeoMeta({
           <NuxtLink to="/o-projekcie">{{ pl.about }}</NuxtLink>
           <NuxtLink to="/rejestr">{{ pl.publicRegistry }}</NuxtLink>
           <NuxtLink to="/dla-mediow">{{ pl.media.title }}</NuxtLink>
+          <NuxtLink to="/materialy">{{ pl.materials.title }}</NuxtLink>
+          <NuxtLink to="/partnerzy">{{ pl.partners.title }}</NuxtLink>
           <NuxtLink to="/regulamin">{{ pl.legal.termsTitle }}</NuxtLink>
           <NuxtLink to="/polityka-prywatnosci">{{ pl.legal.privacyTitle }}</NuxtLink>
         </div>

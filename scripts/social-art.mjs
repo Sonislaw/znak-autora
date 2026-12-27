@@ -30,3 +30,5 @@ export async function socialArt() {
   }
   return 'export default ' + JSON.stringify(art)
 }
+
+export const campaignCopy = { brand: 'Znak Autora', heading: 'Za tym dziełem', emphasis: 'stoi człowiek.' }

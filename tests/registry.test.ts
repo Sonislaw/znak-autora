@@ -67,11 +67,12 @@ it('keeps new declarations private, makes confirmation single-use and enforces i
 it('allows only server access to private operations and removes the old publication path', async () => {
   for (const role of ['anon', 'authenticated']) {
     await db.exec('set role ' + role)
-    for (const operation of ['submit','confirm','open','save','delete','discard','resend','report','admin','admin_auth']) {
+    for (const operation of ['submit','confirm','open','save','delete','discard','resend','report','admin','admin_auth','partners','admin_partners']) {
       await expect(rpc(operation, {})).rejects.toMatchObject({ code: '42501' })
     }
     await expect(db.query('select email from author_registry.declarations')).rejects.toMatchObject({ code: '42501' })
     await expect(db.query('select * from author_registry.reports')).rejects.toMatchObject({ code: '42501' })
+    await expect(db.query('select * from author_registry.partners')).rejects.toMatchObject({ code: '42501' })
     await expect(db.query('select * from author_registry.admin_entries')).rejects.toMatchObject({ code: '42501' })
     await expect(db.query('select * from author_registry.admin_sessions')).rejects.toMatchObject({ code: '42501' })
     await expect(db.query('select * from author_registry.links')).rejects.toMatchObject({ code: '42501' })
@@ -344,5 +345,48 @@ it('preserves ownership, verification and visibility across concurrent moderatio
   await expect(rpc('open', { digest: data.edit })).rejects.toMatchObject({ code: 'PT410' })
   await rpc('admin_auth', { action: 'adminLogout', session })
   await expect(admin('adminList')).rejects.toMatchObject({ code: 'PT401' })
+  await db.exec('reset role')
+})
+
+it('keeps hidden partners private and preserves directory order, exact deletion and modification dates', async () => {
+  const email = 'partner-unit@example.org'
+  const session = key()
+  const credentials = { challenge: key(), answer: key() }
+  await db.exec("reset role; insert into author_registry.admin_accounts values ('partner-unit@example.org'); set role service_role")
+  const list = () => rpc('partners', {})
+  const admin = async (action: string, extra = {}) => {
+    const response = await rpc('admin_partners', { action, session, ...extra })
+    return response.items as unknown as Array<{ id: string, revision: number, name: string, created_at: string }>
+  }
+  await expect(admin('adminPartnerList')).rejects.toMatchObject({ code: 'PT401' })
+  await rpc('admin_auth', { action: 'adminLogin', email, ...credentials })
+  await rpc('admin_auth', { action: 'adminVerify', ...credentials, session })
+  const a = { name: 'First Studio', city: 'Town', link: 'https://example.org/', description: 'Art prints' }
+  const b = { name: 'Bookshop', city: '', link: '', description: '' }
+  const first = (await admin('adminPartnerCreate', { form: { ...a, visible: false } }))[0]!
+  expect(await list()).toEqual({ items: [] })
+  expect((await rpc('sitemap', { size: 10, offset: 0 })).partners).toBeNull()
+  await admin('adminPartnerCreate', { form: { ...b, visible: true } })
+  expect(await list()).toEqual({ items: [b] })
+  const { id, revision } = first
+  const shown = (await admin('adminPartnerVisibility', { id, revision, visible: true }))[0]!
+  expect(await list()).toEqual({ items: [a, b] })
+  await expect(admin('adminPartnerDelete', { id, revision, confirmation: a.name })).rejects.toMatchObject({ code: 'PT409' })
+  await expect(admin('adminPartnerDelete', { id, revision: shown.revision, confirmation: a.name.toLowerCase() })).rejects.toMatchObject({ code: 'PT422' })
+  for (const invalid of [{ name: '   ' }, { description: 'a'.repeat(201) }, { link: 'file:///path' }]) {
+    await expect(admin('adminPartnerCreate', { form: { ...b, ...invalid, visible: true } })).rejects.toMatchObject({ code: 'PT422' })
+  }
+  const updated = { ...a, name: 'Print studio', description: 'A'.repeat(200) }
+  const saved = await admin('adminPartnerEdit', { id, revision: shown.revision, form: { ...updated, visible: true } })
+  expect(saved[0]).toMatchObject({ id, name: updated.name, created_at: first.created_at })
+  expect(await list()).toEqual({ items: [updated, b] })
+  const last = (await admin('adminPartnerDelete', { id, revision: saved[0]!.revision, confirmation: updated.name }))[0]!
+  await db.exec("reset role; update author_registry.partner_page set modified_on = date '2000-01-01'; set role service_role")
+  await admin('adminPartnerVisibility', { id: last.id, revision: last.revision, visible: false })
+  expect(await list()).toEqual({ items: [] })
+  const day = await db.query<{ today: string }>("select (now() at time zone 'Europe/Warsaw')::date::text as today")
+  expect((await rpc('sitemap', { size: 10, offset: 0 })).partners).toBe(day.rows[0]!.today)
+  await rpc('admin_auth', { action: 'adminLogout', session })
+  await expect(admin('adminPartnerList')).rejects.toMatchObject({ code: 'PT401' })
   await db.exec('reset role')
 })
