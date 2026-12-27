@@ -1,4 +1,5 @@
 import qrcode from 'qrcode-generator'
+import letters from '../templates/address-glyphs.json' with { type: 'json' }
 
 // QR versions 2–6 use one alignment marker, versions 7–13 use a third axis.
 function alignmentCenters(size: number) {
@@ -40,11 +41,36 @@ function matrix(url: string) {
   return tiles.join('')
 }
 
-export function personalizedMark(template: string, url: string) {
-  // Retain the supplied artwork, including the exact monogram and outlined lettering.
-  const start = template.indexOf('<rect x=')
-  const end = template.indexOf('<circle cx="14.5"')
-  if (start < 0 || end <= start) throw new Error('Unsupported mark template')
-  const header = template.slice(0, start).replace('https://znakautora.pl', url)
-  return header + matrix(url) + template.slice(end)
+type Alphabet = Record<string, { advance: number, path: string }>
+
+// Use outlines so the address keeps its typeface in print tools and browser PNGs.
+function addressLettering(prefix: string, code: string) {
+  let x = 0
+  const paths: string[] = []
+  function append(text: string, alphabet: Alphabet) {
+    for (const character of text) {
+      const glyph = alphabet[character]
+      if (!glyph) throw new Error('Unsupported address character')
+      paths.push(`<path transform="translate(${x} 0)" d="${glyph.path}"/>`)
+      x += glyph.advance
+    }
+  }
+  append(prefix, letters.regular)
+  append(code, letters.bold)
+  // Fit the printed line to the same 29 units as the QR, with a fixed baseline.
+  return `<g transform="translate(4 41.65) scale(${29 / x} ${-1.73 / letters.unitsPerEm})">${paths.join('')}</g>`
+}
+
+export function personalizedMark(template: string, target: URL) {
+  const match = target.pathname.match(/^\/d\/(ZA-[A-F0-9]{12})$/)
+  if (!match || !/^https?:$/.test(target.protocol) || target.username || target.password || target.search || target.hash) {
+    throw new Error('Expected a public declaration URL')
+  }
+  const prefix = target.host + '/d/'
+  const code = match[1]!
+  return template
+    .replaceAll('{{target}}', target.href)
+    .replace('{{address}}', prefix + code)
+    .replace('{{lettering}}', addressLettering(prefix, code))
+    .replace('{{matrix}}', matrix(target.href))
 }

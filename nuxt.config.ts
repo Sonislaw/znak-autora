@@ -38,8 +38,8 @@ export default defineNuxtConfig({
     preset: 'cloudflare_module',
     serverAssets: [{
       baseName: 'marks',
-      dir: fileURLToPath(new URL('./public/images', import.meta.url)),
-      pattern: 'author-mark-qr.svg',
+      dir: fileURLToPath(new URL('./server/templates', import.meta.url)),
+      pattern: 'author-mark.svg',
     }],
     cloudflare: {
       deployConfig: true,

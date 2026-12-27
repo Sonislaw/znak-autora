@@ -17,8 +17,8 @@ async function downloadPng() {
   try {
     await image.value.decode()
     const canvas = document.createElement('canvas')
-    canvas.width = 1776
-    canvas.height = 1906
+    canvas.width = image.value.naturalWidth * 2
+    canvas.height = image.value.naturalHeight * 2
     const context = canvas.getContext('2d')
     if (!context) throw new Error('Canvas unavailable')
     context.drawImage(image.value, 0, 0, canvas.width, canvas.height)
@@ -50,7 +50,7 @@ function retry() {
       <button type="button" class="button compact" @click="retry">{{ pl.listing.retry }}</button>
     </template>
     <template v-else>
-      <img ref="image" :src="attempt ? source + '&v=' + attempt : source" :alt="pl.entry.badge + ' ' + code" width="260" height="279" @error="failed = true">
+      <img ref="image" :src="attempt ? source + '&v=' + attempt : source" :alt="pl.entry.badge + ' ' + code" width="260" height="314" @error="failed = true">
       <p>{{ pl.entry.svgHelp }}</p>
       <div class="downloads">
         <a class="button compact" :href="source" :download="code + '.svg'">{{ pl.entry.download }} SVG</a>

@@ -25,6 +25,40 @@ const expectedCategories = [
 ] as const
 const labels = expectedCategories.map(([, label]) => label)
 
+async function checkMark(page: Page, file: Buffer, format: string, url: string) {
+  let bytes = file
+  if (format === 'svg') {
+    const source = file.toString()
+    expect(source).toContain('viewBox="0 0 37 44.75"')
+    expect(source).toContain('href="' + url + '"')
+    const target = new URL(url)
+    expect(source).toContain('<title>' + target.host + target.pathname + '</title>')
+    const rendered = await page.evaluate(async (data) => {
+      const image = new Image()
+      image.src = 'data:image/svg+xml;base64,' + data
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = image.naturalWidth / 2
+      canvas.height = image.naturalHeight / 2
+      canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height)
+      return canvas.toDataURL().split(',')[1]!
+    }, file.toString('base64'))
+    bytes = Buffer.from(rendered, 'base64')
+  }
+  const { data, width, height } = PNG.sync.read(bytes)
+  expect([width, height]).toEqual(format === 'svg' ? [444, 537] : [1776, 2148])
+  expect(jsQR(new Uint8ClampedArray(data), width, height)?.data).toBe(url)
+
+  // Both ends of the address must be visible below the original slogan.
+  const row = Math.round(height * 40 / 44.75)
+  const columns = new Set<number>()
+  for (let i = row * width; i < width * height; i++) {
+    if (data[i * 4]! < 128 && data[i * 4 + 3]! > 128) columns.add(i % width)
+  }
+  expect(Math.min(...columns) / width).toBeCloseTo(4 / 37, 1)
+  expect(Math.max(...columns) / width).toBeCloseTo(33 / 37, 1)
+}
+
 async function filterByCategory(page: Page, id: string) {
   const dropdown = page.locator('#registry-category')
   if (await dropdown.isVisible()) await dropdown.selectOption(id)
@@ -127,23 +161,7 @@ test('publish and edit with the original email only, without public access reque
     await page.locator('.downloads').getByText(new RegExp(extension, 'i')).click()
     const file = await download
     expect(file.suggestedFilename()).toBe(code + '.' + extension)
-    let bytes = await readFile(await file.path())
-    if (extension === 'svg') {
-      expect(bytes.toString()).toContain('viewBox="0 0 37 39.70000"')
-      const rendered = await page.evaluate(async (source) => {
-        const image = new Image()
-        image.src = 'data:image/svg+xml;base64,' + source
-        await image.decode()
-        const canvas = document.createElement('canvas')
-        canvas.width = 444
-        canvas.height = 476
-        canvas.getContext('2d')!.drawImage(image, 0, 0, 444, 476)
-        return canvas.toDataURL().split(',')[1]!
-      }, bytes.toString('base64'))
-      bytes = Buffer.from(rendered, 'base64')
-    }
-    const { data, width, height } = PNG.sync.read(bytes)
-    expect(jsQR(new Uint8ClampedArray(data), width, height)?.data).toBe(baseURL + '/d/' + code)
+    await checkMark(page, await readFile(await file.path()), extension, entryUrl)
   }
   await page.goto('/rejestr')
   await expect(page.locator('.examples article')).toHaveCount(expectedCategories.length)
@@ -549,9 +567,8 @@ test('serves a social preview and all six press downloads at desktop and mobile 
     expect(file.url()).toBe(baseURL + path)
     const bytes = await readFile(await file.path())
     expect(bytes.equals(await readFile('public' + path))).toBe(true)
-    if (path === '/media/author-mark-qr.png') {
-      const { data, width, height } = PNG.sync.read(bytes)
-      expect(jsQR(new Uint8ClampedArray(data), width, height)?.data).toBe('https://znakautora.pl')
+    if (path === '/media/author-mark-qr.png' || path === '/images/author-mark-qr.svg') {
+      await checkMark(page, bytes, path.slice(-3), 'https://znakautora.pl/d/ZA-7B2D65193456')
     }
   }
   await expect(page.locator('main figure img')).toHaveCount(4)

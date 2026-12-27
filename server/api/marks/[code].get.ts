@@ -1,7 +1,7 @@
 export default defineEventHandler(async (event) => {
   const { code } = await findDeclaration(event)
   const { siteUrl } = useRuntimeConfig(event).public
-  const asset = await useStorage('assets:marks').getItemRaw<string | Uint8Array>('author-mark-qr.svg')
+  const asset = await useStorage('assets:marks').getItemRaw<string | Uint8Array>('author-mark.svg')
   if (!asset) throw createError({ statusCode: 500, statusMessage: 'Mark template unavailable' })
   const template = typeof asset === 'string' ? asset : new TextDecoder().decode(asset)
 
@@ -9,5 +9,5 @@ export default defineEventHandler(async (event) => {
   setHeader(event, 'Content-Type', 'image/svg+xml; charset=utf-8')
   setHeader(event, 'Content-Disposition', 'inline; filename="' + code + '.svg"')
   setHeader(event, 'Cache-Control', 'no-store')
-  return personalizedMark(template, target.href)
+  return personalizedMark(template, target)
 })

@@ -129,7 +129,7 @@ async function publish(fields: DeclarationInput & { email: string }) {
         <aside class="badge-panel sample-panel">
           <h2>{{ form.preview }}</h2>
           <figure>
-            <img src="/images/author-mark-qr.svg" :alt="pl.sample" width="190" height="204">
+            <img src="/images/author-mark-qr.svg" :alt="pl.sample" width="240" height="290">
             <figcaption>{{ pl.sample }}</figcaption>
           </figure>
           <p>{{ form.previewText }}</p>

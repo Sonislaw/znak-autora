@@ -9,6 +9,7 @@
     "scripts": {
         "dev": "nuxt dev --host 127.0.0.1",
         "build": "nuxt build",
+        "generate:marks": "node --experimental-strip-types scripts/generate-marks.mjs",
         "postinstall": "nuxt prepare",
         "typecheck": "nuxt typecheck",
         "lint:styles": "stylelint \"**/*.{css,vue}\" --ignore-path .gitignore --allow-empty-input",
@@ -36,6 +37,7 @@
         "@playwright/test": "^1.66.0",
         "@types/node": "^24.0.0",
         "@types/pngjs": "^6.0.5",
+        "fontkitten": "1.0.3",
         "jsqr": "^1.4.0",
         "pngjs": "^7.0.0",
         "postcss-html": "^2.0.1",
@@ -44,6 +46,7 @@
         "typescript": "~5.9.3",
         "vitest": "^5.1.2",
         "vue-tsc": "^3.4.1",
+        "wawoff2": "2.0.1",
         "wrangler": "^4.173.1"
     }
 }
