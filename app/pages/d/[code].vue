@@ -41,6 +41,8 @@ usePublicPage(() => {
   ].join(' ')
   return {
     path: '/d/' + record.code,
+    image: '/og/' + record.code + '/image.png',
+    imageAlt: '„' + record.title + '” — ' + record.author + '. ' + pl.seo.markAlt + ' ' + record.code + '.',
     title: excerpt(record.title, 64) + ' · ' + excerpt(record.author, 36),
     description: excerpt(description, 165),
     declaration: record,

@@ -43,7 +43,7 @@ usePublicPage({ path: '/', title: pl.seo.home, description: pl.description })
         <h2>{{ home.processTitle }}</h2>
         <p class="lead">{{ home.processText }}</p>
         <figure class="sample">
-          <img src="/images/author-mark-qr.svg" width="240" height="290" loading="lazy" :alt="pl.sample">
+          <img src="/images/author-mark-qr.svg" width="240" height="290" loading="lazy" :alt="pl.seo.sampleAlt">
           <figcaption>{{ pl.sample }}</figcaption>
         </figure>
       </div>

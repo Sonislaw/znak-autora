@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { categoryLabels } from './shared/registry'
+import { socialArt } from './scripts/social-art.mjs'
 
 const workerConfig = {
   name: 'znak-autora',
@@ -36,6 +37,8 @@ export default defineNuxtConfig({
   },
   nitro: {
     preset: 'cloudflare_module',
+    experimental: { wasm: true },
+    virtual: { '#social-art': socialArt },
     serverAssets: [{
       baseName: 'marks',
       dir: fileURLToPath(new URL('./server/templates', import.meta.url)),
@@ -69,7 +72,10 @@ function polishContent() {
     description: 'Pokaż, jak powstała Twoja praca i czy korzystasz z AI. Bezpłatnie opublikuj deklarację w rejestrze Znaku Autora i pobierz oznaczenie z kodem QR.',
     seo: {
       home: 'Deklaracje twórców o udziale AI w dziełach',
-      declare: 'Złóż deklarację twórcy i pobierz znak z kodem QR',
+      declare: 'Złóż deklarację i pobierz znak z kodem QR',
+      media: 'Dla mediów: deklaracje twórców o udziale AI',
+      sampleAlt: 'Przykładowe oznaczenie Znaku Autora z kodem QR prowadzącym do deklaracji twórcy',
+      markAlt: 'Znak Autora z kodem QR do deklaracji',
       registry: 'Rejestr deklaracji twórców',
       registryDescription: 'Sprawdź, jak powstało dzieło i jaką rolę odegrała w nim sztuczna inteligencja. Znajdź publiczną deklarację po tytule, autorze lub kodzie.',
       terms: 'Poznaj zasady publikacji, edycji i usuwania deklaracji w rejestrze Znak Autora. Sprawdź, jak korzystać z oznaczenia QR i zgłaszać naruszenia.',

@@ -74,3 +74,10 @@ export function personalizedMark(template: string, target: URL) {
     .replace('{{lettering}}', addressLettering(prefix, code))
     .replace('{{matrix}}', matrix(target.href))
 }
+
+export async function declarationMark(code: string, siteUrl: string) {
+  const asset = await useStorage('assets:marks').getItemRaw<string | Uint8Array>('author-mark.svg')
+  if (!asset) throw createError({ statusCode: 500, statusMessage: 'Mark template unavailable' })
+  const template = typeof asset === 'string' ? asset : new TextDecoder().decode(asset)
+  return personalizedMark(template, new URL('/d/' + code, siteUrl))
+}

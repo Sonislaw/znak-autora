@@ -5,7 +5,7 @@ definePageMeta({ path: '/dla-mediow' })
 const { pl } = useAppConfig()
 const media = pl.media
 usePublicPage({
-  path: '/dla-mediow', title: media.title, description: media.description, image: '/media/social-preview.jpg',
+  path: '/dla-mediow', title: pl.seo.media, description: media.description, image: '/media/social-preview.jpg',
 })
 
 const assets = [

@@ -264,8 +264,12 @@ it('lists only public codes in the sitemap, with stable paging and no anonymous 
   const pending = await submit()
   const published = await publish()
   const offset = Number(before.total)
-  expect(await rpc('sitemap', { offset, size: 1 })).toEqual({ total: offset + 1, codes: [published] })
-  expect(await rpc('sitemap', { offset: offset + 1, size: 1 })).toEqual({ total: offset + 1, codes: [] })
+  const publication = await db.query<{ day: string }>("select (now() at time zone 'Europe/Warsaw')::date::text as day")
+  const day = publication.rows[0]!.day
+  expect(await rpc('sitemap', { offset, size: 1, index: true })).toMatchObject({
+    total: offset + 1, codes: [published], dates: { [published]: day }, latest: day,
+  })
+  expect(await rpc('sitemap', { offset: offset + 1, size: 1 })).toMatchObject({ total: offset + 1, codes: [], dates: {} })
   expect(JSON.stringify(await rpc('sitemap', { offset: 0, size: 10000 }))).not.toContain(pending)
   await db.exec('set role anon')
   await expect(rpc('sitemap', { offset: 0, size: 1 })).rejects.toMatchObject({ code: '42501' })

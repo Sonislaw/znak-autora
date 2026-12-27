@@ -15,6 +15,9 @@ export default defineEventHandler((event) => {
 
   const request = event.context.cloudflare?.url ?? getRequestURL(event)
   const site = new URL(useRuntimeConfig(event).public.siteUrl)
+  if (/^\/faq\/?$/i.test(request.pathname)) {
+    return sendRedirect(event, site.origin + '/o-projekcie' + request.search + '#pytania', 301)
+  }
   if (request.hostname !== previousHost && request.host !== site.host && request.host !== 'www.' + site.host) return
 
   let path = request.pathname

@@ -6,6 +6,7 @@ interface PublicPage {
   description: string
   noindex?: boolean
   image?: string
+  imageAlt?: string
   type?: 'AboutPage' | 'CollectionPage'
   declaration?: Declaration
   entries?: Declaration[]
@@ -30,7 +31,7 @@ export function usePublicPage(input: PublicPage | (() => PublicPage)) {
     ogImage: image,
     ogImageWidth: 1200,
     ogImageHeight: 630,
-    ogImageAlt: pl.name + ' — ' + pl.title,
+    ogImageAlt: () => page.value.imageAlt || pl.name + ' — ' + pl.title,
     twitterCard: 'summary_large_image',
     twitterTitle: title,
     twitterDescription: () => page.value.description,

@@ -1,9 +1,30 @@
-const publicPages = ['/', '/o-projekcie', '/deklaracja', '/rejestr', '/dla-mediow', '/regulamin', '/polityka-prywatnosci']
+// Dates of the last changes to the public pages, independent of request and build time.
+const publicPages: Record<string, string> = {
+  '/': '2026-12-27',
+  '/o-projekcie': '2026-12-27',
+  '/deklaracja': '2026-12-27',
+  '/rejestr': '2026-12-27',
+  '/dla-mediow': '2026-12-27',
+  '/regulamin': '2026-12-27',
+  '/polityka-prywatnosci': '2026-12-27',
+}
 const partSize = 10000
+interface SitemapData {
+  total: number
+  codes: string[]
+  dates: Record<string, string>
+  latest: string | null
+  parts: string[] | null
+}
 
-function xml(root: 'urlset' | 'sitemapindex', urls: string[]) {
+function xml(root: 'urlset' | 'sitemapindex', urls: { loc: string, lastmod: string }[]) {
   const tag = root === 'urlset' ? 'url' : 'sitemap'
-  const entries = urls.map(url => '  <' + tag + '><loc>' + url.replaceAll('&', '&amp;') + '</loc></' + tag + '>')
+  const entries = urls.map(({ loc, lastmod }) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(lastmod)) {
+      throw createError({ statusCode: 503, statusMessage: 'Sitemap date unavailable' })
+    }
+    return `  <${tag}><loc>${loc.replaceAll('&', '&amp;')}</loc><lastmod>${lastmod}</lastmod></${tag}>`
+  })
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<' + root + ' xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
@@ -21,22 +42,30 @@ export default defineEventHandler(async (event) => {
   }
   const page = Number(part ?? 1)
   const offset = (page - 1) * partSize
-  const { codes, total } = await registryRpc<{ codes: string[], total: number }>(event, 'za_sitemap', {
-    size: partSize, offset,
+  const { codes, total, dates, latest, parts } = await registryRpc<SitemapData>(event, 'za_sitemap', {
+    size: partSize, offset, index: !part,
   })
   if (page > 1 && offset >= total) throw createError({ statusCode: 404, statusMessage: 'Sitemap not found' })
-  if (!Array.isArray(codes) || !codes.every(code => codePattern.test(code))) {
+  if (!dates || !Array.isArray(codes) || !codes.every(code => codePattern.test(code) && dates[code])) {
     throw createError({ statusCode: 503, statusMessage: 'Sitemap unavailable' })
   }
 
   setHeader(event, 'Content-Type', 'application/xml; charset=utf-8')
   setHeader(event, 'Cache-Control', 'no-cache')
+  const pages = Object.entries(publicPages).map(([path, date]) => ({
+    loc: origin + path,
+    lastmod: path === '/rejestr' && latest && latest > date ? latest : date,
+  }))
   if (!part && total > partSize) {
-    const count = Math.ceil(total / partSize)
-    return xml('sitemapindex', Array.from({ length: count }, (_, i) => origin + '/sitemap.xml?part=' + (i + 1)))
+    if (parts?.length !== Math.ceil(total / partSize)) {
+      throw createError({ statusCode: 503, statusMessage: 'Sitemap index unavailable' })
+    }
+    const first = pages.map(entry => entry.lastmod).sort().at(-1)!
+    return xml('sitemapindex', parts.map((date, i) => ({
+      loc: origin + '/sitemap.xml?part=' + (i + 1),
+      lastmod: i === 0 && first > date ? first : date,
+    })))
   }
-
-  // Publication dates do not track later edits, so a lastmod based on them would be misleading.
-  const urls = page === 1 ? publicPages.map(path => origin + path) : []
-  return xml('urlset', urls.concat(codes.map(code => origin + '/d/' + code)))
+  const records = codes.map(code => ({ loc: origin + '/d/' + code, lastmod: dates[code]! }))
+  return xml('urlset', page === 1 ? [...pages, ...records] : records)
 })

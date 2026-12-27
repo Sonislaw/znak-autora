@@ -20,6 +20,16 @@ test.describe('server-rendered search metadata', () => {
       const title = await page.title()
       const description = await page.locator('meta[name=description]').getAttribute('content')
       expect(description?.length).toBeGreaterThan(65)
+      if (path === '/') {
+        await expect(page.locator('.sample img')).toHaveAttribute('alt', 'Przykładowe oznaczenie Znaku Autora z kodem QR prowadzącym do deklaracji twórcy')
+        await expect(page.locator('.sample figcaption')).toHaveText('Przykładowe oznaczenie')
+      } else if (path === '/deklaracja') {
+        expect(title).toBe('Złóż deklarację i pobierz znak z kodem QR | Znak Autora')
+        expect(description).toBe('Wypełnij formularz i potwierdź publikację linkiem z e-maila. Bez zakładania konta otrzymasz własny znak z kodem QR.')
+      } else if (path === '/dla-mediow') {
+        expect(title).toBe('Dla mediów: deklaracje twórców o udziale AI | Znak Autora')
+        expect(description).toBe('Znak Autora to publiczny rejestr deklaracji twórców o tym, jak powstały ich dzieła i jaką rolę odegrała AI. Opis projektu, materiały i kontakt dla mediów.')
+      }
       expect(title).toContain('Znak Autora')
       titles.add(title)
       descriptions.add(description!)
@@ -67,7 +77,11 @@ test('links valid XML from robots and redirects duplicate paths without losing q
     if (doc.querySelector('parsererror') || doc.documentElement.namespaceURI !== 'http://www.sitemaps.org/schemas/sitemap/0.9') {
       throw new Error('Bad sitemap XML')
     }
-    return Array.from(doc.querySelectorAll('url > loc'), loc => loc.textContent!)
+    return Array.from(doc.querySelectorAll('url'), entry => {
+      const date = entry.querySelector('lastmod')?.textContent ?? ''
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date))) throw new Error('Bad sitemap date')
+      return entry.querySelector('loc')!.textContent!
+    })
   }, await map.text())
   expect(urls.slice(0, paths.length)).toEqual(paths.map(path => baseURL + path))
   expect(new Set(urls).size).toBe(urls.length)
@@ -76,6 +90,12 @@ test('links valid XML from robots and redirects duplicate paths without losing q
     expect(url).toMatch(/\/d\/ZA-[A-F0-9]{12}$/)
   }
   expect((await request.get('/sitemap.xml?part=0')).status()).toBe(404)
+  const faq = await request.get('/faq', { maxRedirects: 0 })
+  expect(faq.status()).toBe(301)
+  expect(faq.headers().location).toBe(baseURL + '/o-projekcie#pytania')
+  await page.goto('/faq')
+  await expect(page).toHaveURL(baseURL + '/o-projekcie#pytania')
+  await expect(page.locator('#pytania')).toBeVisible()
   const redirect = await request.get('/rejestr/?kategoria=film', { maxRedirects: 0 })
   expect(redirect.status()).toBe(308)
   expect(redirect.headers().location).toBe(baseURL + '/rejestr?kategoria=film')
