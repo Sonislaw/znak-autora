@@ -10,6 +10,8 @@ const state = ref<'loading' | 'editing' | 'invalid' | 'unavailable' | 'deleted'>
 const updated = useState('updated-code', () => '')
 const error = ref('')
 const busy = ref(false)
+const hidden = ref(false)
+const savedWhileHidden = ref(false)
 const removing = ref(false)
 const confirmation = ref('')
 const code = ref('')
@@ -25,9 +27,10 @@ onBeforeUnmount(() => close('invalid'))
 usePrivateLink(async (token) => {
   if (!/^[a-f0-9]{64}$/.test(token)) return close('invalid')
   try {
-    const data = await $fetch<{ entry: EditableDeclaration }>('/api/ownership', {
+    const data = await $fetch<{ entry: EditableDeclaration & { hidden?: boolean } }>('/api/ownership', {
       method: 'POST', body: { action: 'open', token }, retry: 0,
     })
+    hidden.value = Boolean(data.entry.hidden)
     entry.value = data.entry
     code.value = data.entry.code
     editToken = token
@@ -42,11 +45,16 @@ async function save(fields: DeclarationInput) {
   busy.value = true
   error.value = ''
   try {
-    const result = await $fetch<{ code: string }>('/api/ownership', {
+    const result = await $fetch<{ code: string, hidden?: boolean }>('/api/ownership', {
       method: 'POST', body: { action: 'save', token: editToken, form: fields }, retry: 0,
     })
-    updated.value = result.code
     clearNuxtData()
+    if (result.hidden) {
+      hidden.value = savedWhileHidden.value = true
+      window.scrollTo(0, 0)
+      return
+    }
+    updated.value = result.code
     await navigateTo('/d/' + result.code, { replace: true })
   } catch (cause) {
     const status = (cause as { statusCode?: number }).statusCode
@@ -85,7 +93,8 @@ async function erase() {
       <div class="page-intro">
         <p class="eyebrow">{{ owner.private }} · {{ code }}</p>
         <h1>{{ owner.edit }}</h1>
-        <p class="lead">{{ owner.editHelp }}</p>
+        <p v-if="hidden" role="status" class="lead">{{ savedWhileHidden ? owner.hiddenSave : owner.hiddenInfo }}</p>
+        <p v-else class="lead">{{ owner.editHelp }}</p>
       </div>
       <div class="with-aside">
         <div>
@@ -112,7 +121,7 @@ async function erase() {
         <aside class="badge-panel sample-panel">
           <h2>{{ code }}</h2>
           <p>{{ owner.protectLink }}</p>
-          <a class="text-link" :href="'/d/' + code" target="_blank" rel="noopener">{{ owner.savedPage }}</a>
+          <a v-if="!hidden" class="text-link" :href="'/d/' + code" target="_blank" rel="noopener">{{ owner.savedPage }}</a>
         </aside>
       </div>
     </template>

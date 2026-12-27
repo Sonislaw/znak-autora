@@ -27,7 +27,7 @@ export const searchSchema = z.object({
 
 export const codePattern = /^ZA-[A-F0-9]{12}$/
 
-export async function registryRpc<T>(event: H3Event, name: 'za_search' | 'za_sitemap' | 'za_submit' | 'za_confirm' | 'za_open' | 'za_save' | 'za_delete' | 'za_discard' | 'za_resend' | 'za_report', body: Record<string, unknown>) {
+export async function registryRpc<T>(event: H3Event, name: 'za_search' | 'za_sitemap' | 'za_submit' | 'za_confirm' | 'za_open' | 'za_save' | 'za_delete' | 'za_discard' | 'za_resend' | 'za_report' | 'za_admin_auth' | 'za_admin', body: Record<string, unknown>) {
   const config = useRuntimeConfig(event)
   const { supabaseUrl, supabasePublishableKey } = config.public
   const apiKey = name === 'za_search' ? supabasePublishableKey : config.supabaseSecretKey
@@ -45,7 +45,7 @@ export async function registryRpc<T>(event: H3Event, name: 'za_search' | 'za_sit
     })
   } catch (error) {
     const status = (error as { response?: Response }).response?.status
-    if (status && [409, 410, 422, 429].includes(status)) {
+    if (status && ([409, 410, 422, 429].includes(status) || (name === 'za_admin' && status === 401))) {
       throw createError({ statusCode: status, statusMessage: 'Request rejected' })
     }
     throw createError({ statusCode: 503, statusMessage: 'Registry unavailable' })
@@ -101,14 +101,15 @@ export async function notifyRegistryOperator(event: H3Event, code: string, id: s
   const subject = 'Znak Autora · Zgłoszenie naruszenia · ' + code
   // Send only application-generated identifiers. Contact details and allegations stay private.
   const text = 'Nowe zgłoszenie dotyczące deklaracji ' + code + '.\n' + url
-    + '\n\nNumer zgłoszenia ' + id + '\nSzczegóły znajdziesz w Supabase w tabeli author_registry.reports.'
+    + '\n\nNumer zgłoszenia ' + id + '\nZgłoszenie możesz rozpatrzyć w panelu administratora.\n'
+    + new URL('/admin', useRuntimeConfig(event).public.siteUrl).href
   await deliverRegistryMail(event, {
     email: pl.contactEmail, subject, text, html: '<p>' + text.replaceAll('\n', '<br>') + '</p>',
     reference: tokenDigest('report/' + id),
   })
 }
 
-async function deliverRegistryMail(event: H3Event, body: {
+export async function deliverRegistryMail(event: H3Event, body: {
   email: string, subject: string, text: string, html: string, reference: string
 }) {
   const config = useRuntimeConfig(event)

@@ -67,11 +67,13 @@ it('keeps new declarations private, makes confirmation single-use and enforces i
 it('allows only server access to private operations and removes the old publication path', async () => {
   for (const role of ['anon', 'authenticated']) {
     await db.exec('set role ' + role)
-    for (const operation of ['submit','confirm','open','save','delete','discard','resend','report']) {
+    for (const operation of ['submit','confirm','open','save','delete','discard','resend','report','admin','admin_auth']) {
       await expect(rpc(operation, {})).rejects.toMatchObject({ code: '42501' })
     }
     await expect(db.query('select email from author_registry.declarations')).rejects.toMatchObject({ code: '42501' })
     await expect(db.query('select * from author_registry.reports')).rejects.toMatchObject({ code: '42501' })
+    await expect(db.query('select * from author_registry.admin_entries')).rejects.toMatchObject({ code: '42501' })
+    await expect(db.query('select * from author_registry.admin_sessions')).rejects.toMatchObject({ code: '42501' })
     await expect(db.query('select * from author_registry.links')).rejects.toMatchObject({ code: '42501' })
   }
   await db.exec('reset role')
@@ -273,5 +275,74 @@ it('lists only public codes in the sitemap, with stable paging and no anonymous 
   expect(JSON.stringify(await rpc('sitemap', { offset: 0, size: 10000 }))).not.toContain(pending)
   await db.exec('set role anon')
   await expect(rpc('sitemap', { offset: 0, size: 1 })).rejects.toMatchObject({ code: '42501' })
+  await db.exec('reset role')
+})
+
+it('restricts admin codes by mailbox, time, attempts, single use and server-side session expiry', async () => {
+  const email = 'info@andrzejsobczyk.pl'
+  const session = key()
+  const login = { action: 'adminLogin', email, challenge: key(), answer: key() }
+  const verify = { action: 'adminVerify', session, challenge: login.challenge, answer: login.answer }
+  const list = { action: 'adminList', session }
+  await db.exec('set role service_role')
+  await expect(rpc('admin', list)).rejects.toMatchObject({ code: 'PT401' })
+  expect(await rpc('admin_auth', { ...login, email: 'unknown@example.org' })).toEqual({ send: false })
+  expect(await rpc('admin_auth', login)).toEqual({ send: true, email })
+  expect(await rpc('admin_auth', { ...login, challenge: key() })).toEqual({ send: false })
+  for (let i = 0; i < 5; i++) {
+    expect(await rpc('admin_auth', { ...verify, answer: key() })).toEqual({ verified: false })
+  }
+  expect(await rpc('admin_auth', verify)).toEqual({ verified: false })
+  await db.exec("reset role; update author_registry.admin_challenges set attempts = 0, created_at = now() - interval '11 minutes'; set role service_role")
+  expect(await rpc('admin_auth', verify)).toEqual({ verified: false })
+  const challenge = key()
+  await rpc('admin_auth', { ...login, challenge })
+  expect(await rpc('admin_auth', { ...verify, challenge })).toEqual({ verified: true })
+  expect(await rpc('admin_auth', { ...verify, challenge, session: key() })).toEqual({ verified: false })
+  expect(await rpc('admin', list)).toHaveProperty('items')
+  await db.exec("reset role; update author_registry.admin_sessions set expires_at = now() - interval '1 minute'; set role service_role")
+  await expect(rpc('admin', list)).rejects.toMatchObject({ code: 'PT401' })
+  await db.exec("reset role; update author_registry.admin_challenges set created_at = now() - interval '2 hours'; select author_registry.cleanup()")
+  expect((await db.query('select * from author_registry.admin_sessions')).rows).toHaveLength(0)
+  expect((await db.query('select * from author_registry.admin_challenges')).rows).toHaveLength(0)
+})
+
+it('preserves ownership, verification and visibility across concurrent moderation and creator edits', async () => {
+  const data = example()
+  const code = await submit(data)
+  const session = key()
+  const credentials = { challenge: key(), answer: key() }
+  await rpc('admin_auth', { action: 'adminLogin', email: 'info@andrzejsobczyk.pl', ...credentials })
+  await rpc('admin_auth', { action: 'adminVerify', ...credentials, session })
+  const admin = (action: string, extra = {}) => rpc('admin', { action, session, code, ...extra })
+  const pending = await admin('adminDetails')
+  expect(pending.status).toBe('pending')
+  for (const action of ['adminHide', 'adminRestore', 'adminEdit']) {
+    await expect(admin(action, { revision: pending.revision })).rejects.toMatchObject({ code: 'PT409' })
+  }
+  await rpc('confirm', { digest: data.verify, purpose: 'activate' })
+  await expect(admin('adminDelete', { revision: pending.revision, confirmation: code })).rejects.toMatchObject({ code: 'PT409' })
+  const { revision, published_at } = await admin('adminDetails')
+  await expect(admin('adminEdit', { revision, form: { ...data.form, email: 'other@example.org' } })).rejects.toMatchObject({ code: 'PT422' })
+  const hidden = await admin('adminHide', { revision })
+  expect(hidden).toMatchObject({ status: 'hidden', code, published_at })
+  expect((await search(code)).items).toHaveLength(0)
+  expect(JSON.stringify(await rpc('sitemap', { offset: 0, size: 10000 }))).not.toContain(code)
+  await expect(rpc('report', { code, requestId: crypto.randomUUID(), goodFaith: true })).rejects.toMatchObject({ code: 'PT410' })
+  const { email, requestId, ...form } = data.form
+  expect(await rpc('save', { digest: data.edit, form: { ...form, title: 'Private edit' } })).toEqual({ code, hidden: true })
+  expect((await search(code)).total).toBe(0)
+  await expect(admin('adminRestore', { revision: hidden.revision })).rejects.toMatchObject({ code: 'PT409' })
+  expect(await rpc('open', { digest: data.edit })).toMatchObject({ hidden: true, code })
+  const edited = await admin('adminDetails')
+  const restored = await admin('adminRestore', { revision: edited.revision })
+  expect(restored).toMatchObject({ title: 'Private edit', status: 'published', code, email, published_at })
+  const summary = JSON.stringify(await admin('adminList', { query: code }))
+  for (const secret of [email, requestId, session, data.edit, data.seed]) expect(summary).not.toContain(secret)
+  await expect(admin('adminDelete', { revision: restored.revision, confirmation: 'ZA-000000000000' })).rejects.toMatchObject({ code: 'PT422' })
+  expect(await admin('adminDelete', { revision: restored.revision, confirmation: code })).toEqual({ deleted: true })
+  await expect(rpc('open', { digest: data.edit })).rejects.toMatchObject({ code: 'PT410' })
+  await rpc('admin_auth', { action: 'adminLogout', session })
+  await expect(admin('adminList')).rejects.toMatchObject({ code: 'PT401' })
   await db.exec('reset role')
 })

@@ -14,5 +14,6 @@ export async function testDatabase() {
   await db.exec(await readFile(new URL('../../supabase/migrations/20261226090000_expand_declaration_categories.sql', import.meta.url), 'utf8'))
   await db.exec(await readFile(new URL('../../supabase/migrations/20261226100000_public_sitemap.sql', import.meta.url), 'utf8'))
   await db.exec(await readFile(new URL('../../supabase/migrations/20261227110000_sitemap_dates.sql', import.meta.url), 'utf8'))
+  await db.exec(await readFile(new URL('../../supabase/migrations/20261227120000_registry_admin.sql', import.meta.url), 'utf8'))
   return db
 }

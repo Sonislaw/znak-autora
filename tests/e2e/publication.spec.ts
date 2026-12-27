@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+import { createHash, randomBytes } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { PNG } from 'pngjs'
 import jsQR from 'jsqr'
@@ -644,4 +645,114 @@ test('moves the example carousel by three cards on desktop or one swipe on mobil
   await expect(page.locator('.example-controls')).toHaveCount(0)
   await expect.poll(visibleCards).toEqual([[0, 100]])
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('secures the operator dashboard and moderates a declaration without losing the author link', async ({ page, baseURL, request }, testInfo) => {
+  const headers = { origin: baseURL! }
+  const email = 'admin-' + testInfo.project.name + '@example.org'
+  const creator = 'moderated-' + crypto.randomUUID() + '@example.org'
+  const form = {
+    title: 'Studio ' + testInfo.project.name, author: 'Creator', category: 'fotografia', method: 'human',
+    consent: true, termsAccepted: true, termsVersion: '2026-12-25',
+  }
+  // Seed the pending row in the loopback database without consuming the
+  // public submission quota shared by both browser projects on localhost.
+  const digest = (token: string) => createHash('sha256').update(token).digest('hex')
+  const verify = randomBytes(32).toString('hex')
+  const edit = randomBytes(32).toString('hex')
+  const receipt = await request.post('http://127.0.0.1:3976/rest/v1/rpc/za_submit', {
+    headers: { apikey: 'local-write' },
+    data: { p_input: {
+      form: { ...form, email: creator, requestId: crypto.randomUUID(), link: '', description: '' },
+      verify: digest(verify), edit: digest(edit), seed: randomBytes(32).toString('hex'),
+    } },
+  })
+  expect(receipt.status()).toBe(200)
+  const { code } = await receipt.json()
+  const api = (data: object) => page.request.post('/api/admin', { headers, data })
+  const guest = (data: object) => request.post('/api/admin', { headers, data })
+  const mailboxFor = async (address: string) => (await (await request.get('http://127.0.0.1:3976/mailbox?email=' + encodeURIComponent(address))).json()) as {text: string}[]
+  expect((await api({ action: 'adminList' })).status()).toBe(401)
+  expect((await api({ action: 'adminDetails', code })).status()).toBe(401)
+  expect((await api({ action: 'adminList', session: 'a'.repeat(64) })).status()).toBe(422)
+  expect((await request.post('/api/admin', { headers: { origin: 'https://other.invalid' }, data: { action: 'adminLogin', email } })).status()).toBe(403)
+  const unknown = 'unknown-' + testInfo.project.name + '@example.org'
+  expect(await (await guest({ action: 'adminLogin', email: unknown })).json()).toEqual({ accepted: true })
+  expect(await mailboxFor(unknown)).toEqual([])
+  const response = await page.goto('/admin')
+  expect(response!.headers()['x-robots-tag']).toContain('noindex')
+  expect(response!.headers()['cache-control']).toContain('no-store')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const fits = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  await page.locator('#admin-email').fill(email)
+  await fits()
+  await button('Wyślij kod').click()
+  const pin = page.locator('#admin-otp')
+  await expect(pin).toBeVisible()
+  const otp = (await mailboxFor(email))[0]!.text.match(/\b[A-F0-9]{8}\b/)![0]
+  expect((await guest({ action: 'adminVerify', otp })).status()).toBe(401)
+  await pin.fill(otp === '00000000' ? '11111111' : '00000000')
+  await button('Zaloguj się').click()
+  await expect(page.getByRole('alert')).toBeVisible()
+  await pin.fill(otp)
+  await button('Zaloguj się').click()
+  await expect(button('Wyloguj się')).toBeVisible()
+  expect((await page.context().cookies()).find(item => item.name === 'za-admin')).toMatchObject({ httpOnly: true, sameSite: 'Strict' })
+  expect(await page.evaluate(() => document.cookie)).not.toContain('za-admin')
+  await page.reload()
+  const search = page.locator('.tools input')
+  await search.fill(code)
+  await button('Szukaj').click()
+  const row = page.locator('.record').filter({ hasText: code })
+  await expect(row).toContainText('Oczekuje na e-mail')
+  await row.click()
+  await expect(button('Przywróć wpis')).toHaveCount(0)
+  await expect(button('Edytuj deklarację')).toHaveCount(0)
+  const activate = await request.post('/api/ownership', { headers, data: { action: 'confirm', purpose: 'activate', token: verify } })
+  expect(activate.ok()).toBe(true)
+  const details = 'Review requested ' + testInfo.project.name
+  expect((await request.post('/api/reports', { headers, data: { code, details, goodFaith: true, requestId: crypto.randomUUID() } })).status()).toBe(201)
+  await button('Wróć do listy').click()
+  await page.locator('.filters button').filter({ hasText: 'Zgłoszone' }).click()
+  await expect(row).toContainText('Opublikowana')
+  await fits()
+  await row.click()
+  await expect(page.locator('.entry-admin')).toContainText(creator)
+  await expect(page.locator('.complaint')).toContainText(details)
+  await fits()
+  await button('Oznacz jako rozpatrzone').click()
+  await expect(button('Przywróć do rozpatrzenia')).toBeVisible()
+  await button('Edytuj deklarację').click()
+  const revised = 'Revised ' + testInfo.project.name
+  await page.locator('#entry-title').fill(revised)
+  await page.locator('#entry-description').fill('Revised description')
+  await page.locator('#entry-method').selectOption('assisted')
+  await fits()
+  await button('Zapisz zmiany').click()
+  await expect(page.locator('h1')).toHaveText(revised)
+  const entry = async () => request.get('/api/registry/' + code)
+  expect(await (await entry()).json()).toMatchObject({ title: revised, code, method: 'assisted' })
+  await button('Ukryj wpis').click()
+  await expect(button('Przywróć wpis')).toBeVisible()
+  for (const url of ['/d/' + code, '/api/registry/' + code, '/api/marks/' + code, '/og/' + code + '/image.png']) {
+    expect((await request.get(url)).status()).toBe(404)
+  }
+  expect(await (await request.get('/sitemap.xml')).text()).not.toContain(code)
+  const owner = await request.post('/api/ownership', { headers, data: { action: 'open', token: edit } })
+  expect((await owner.json()).entry).toMatchObject({ code, title: revised, hidden: true })
+  await button('Przywróć wpis').click()
+  await expect(button('Ukryj wpis')).toBeVisible()
+  expect((await entry()).status()).toBe(200)
+  expect(await (await request.get('/sitemap.xml')).text()).toContain(code)
+  await button('Usuń deklarację').click()
+  await page.locator('#delete-code').fill('ZA-000000000000')
+  await expect(button('Usuń bezpowrotnie')).toBeDisabled()
+  await page.locator('#delete-code').fill(code)
+  await button('Usuń bezpowrotnie').click()
+  await expect(page.locator('.message')).toHaveText('Deklaracja usunięta')
+  expect((await entry()).status()).toBe(404)
+  await button('Wyloguj się').click()
+  await expect(page.locator('#admin-email')).toBeVisible()
+  expect((await api({ action: 'adminList' })).status()).toBe(401)
+  expect(await page.locator('main').textContent()).not.toContain(creator)
 })

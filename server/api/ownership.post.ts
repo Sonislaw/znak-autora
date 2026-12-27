@@ -17,11 +17,11 @@ export default defineEventHandler(async (event) => {
     return registryRpc<{ code: string }>(event, 'za_confirm', { digest, purpose: input.purpose })
   }
   if (input.action === 'open') {
-    const entry = await registryRpc<EditableDeclaration>(event, 'za_open', { digest })
+    const entry = await registryRpc<EditableDeclaration & { hidden?: boolean }>(event, 'za_open', { digest })
     return { entry }
   }
   if (input.action === 'delete') {
     return registryRpc<{ deleted: boolean }>(event, 'za_delete', { digest, code: input.code })
   }
-  return registryRpc<{ code: string }>(event, 'za_save', { digest, form: input.form })
+  return registryRpc<{ code: string, hidden?: boolean }>(event, 'za_save', { digest, form: input.form })
 })
