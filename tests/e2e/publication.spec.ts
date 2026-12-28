@@ -551,6 +551,37 @@ test('shows identical ordered categories on forms, filters and fictional example
   await expect(page.locator('.example-category')).toHaveText(labels)
 })
 
+test('links to voluntary support without loading BuyCoffee on the site', async ({ page }) => {
+  const supportUrl = 'https://buycoffee.to/znak-autora'
+  const requests: string[] = []
+  await page.context().route('https://buycoffee.to/**', route => {
+    requests.push(route.request().url())
+    return route.fulfill({ contentType: 'text/html', body: 'BuyCoffee' })
+  })
+  for (const [path, selector] of [
+    ['/', 'footer'],
+    ['/o-projekcie', '#od-pomyslodawcy'],
+    ['/materialy', 'main header'],
+  ] as const) {
+    await page.goto(path)
+    const support = page.locator(selector).locator('a[href="' + supportUrl + '"]')
+    await expect(support).toBeVisible()
+    await expect(support).toHaveAttribute('target', '_blank')
+    await expect(support).toHaveAttribute('rel', 'noopener noreferrer')
+    await expect(support).toHaveAccessibleName(/otwiera się w nowej karcie/)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+  expect(requests).toEqual([])
+  const opened = page.waitForEvent('popup')
+  await page.locator('main a[href="' + supportUrl + '"]').click()
+  const popup = await opened
+  await expect(popup).toHaveURL(supportUrl)
+  expect(requests).toEqual([supportUrl])
+  await popup.close()
+  await page.goto('/deklaracja')
+  await expect(page.locator('main a[href*="buycoffee.to"]')).toHaveCount(0)
+})
+
 test('opens the media page from the footer and copies only the two quoted paragraphs', async ({ page, context, baseURL }) => {
   await context.grantPermissions(['clipboard-write', 'clipboard-read'], { origin: baseURL })
   await page.goto('/')

@@ -35,6 +35,10 @@ usePublicPage({ path: '/o-projekcie', title: mission.title, description: mission
       </p>
       <p v-for="paragraph in founder.paragraphs" :key="paragraph">{{ paragraph }}</p>
       <p class="signature">{{ pl.legal.contact }}</p>
+      <p class="postscript">
+        {{ pl.support.postscript }}
+        <SupportLink :label="pl.support.founder" />
+      </p>
     </section>
     <section id="pytania" class="wrap narrow section faq">
       <h2>{{ pl.faq }}</h2>
@@ -91,5 +95,13 @@ usePublicPage({ path: '/o-projekcie', title: mission.title, description: mission
   width: 2rem;
   height: 1px;
   background: var(--ochre);
+}
+
+.postscript {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: .85rem;
+  font-size: 1rem;
 }
 </style>

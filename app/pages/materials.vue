@@ -13,6 +13,9 @@ usePublicPage({
 <template>
   <article class="campaign">
     <CommunityIntro :copy="t">
+      <template #afterIntro>
+        <SupportLink class="support" :label="pl.support.materials" />
+      </template>
       <div class="prints" aria-hidden="true">
         <img :src="promotionPath(socialGraphics[0], true)" width="780" height="780" alt="" fetchpriority="high">
       </div>
@@ -67,6 +70,10 @@ usePublicPage({
   --padded: clamp(2.75rem, 5.5vw, 5rem);
 
   overflow-wrap: anywhere;
+}
+
+.support {
+  margin-top: 1rem;
 }
 
 .prints {

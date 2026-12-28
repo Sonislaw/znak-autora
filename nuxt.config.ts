@@ -93,6 +93,13 @@ function polishContent() {
     close: 'Zamknij menu',
     skip: 'Przejdź do treści',
     project: 'Projekt',
+    support: {
+      footer: 'Wesprzyj projekt na BuyCoffee',
+      postscript: 'PS Chcesz wesprzeć Znak Autora?',
+      founder: 'Postaw mi kawę',
+      materials: 'Postaw kawę na BuyCoffee',
+      newTab: 'otwiera się w nowej karcie',
+    },
     forAuthors: 'Dla twórców',
     home: 'Strona główna',
     sample: 'Przykładowe oznaczenie',

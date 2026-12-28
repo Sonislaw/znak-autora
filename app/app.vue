@@ -105,6 +105,7 @@ useSeoMeta({
             {{ pl.name }}
           </NuxtLink>
           <p class="footer-motto">{{ pl.title }}</p>
+          <SupportLink class="footer-support" :label="pl.support.footer" />
         </div>
         <div class="footer-links">
           <h2>{{ pl.project }}</h2>

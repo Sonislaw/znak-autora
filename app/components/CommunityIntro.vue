@@ -8,6 +8,7 @@ defineProps<{ copy: { title: string, subtitle: string, intro: string } }>()
       <h1>{{ copy.title }}</h1>
       <p class="subtitle">{{ copy.subtitle }}</p>
       <p class="lead">{{ copy.intro }}</p>
+      <slot name="afterIntro" />
     </div>
     <slot />
   </header>
