@@ -2,17 +2,52 @@
 const { pl } = useAppConfig()
 const route = useRoute()
 const menuOpen = ref(false)
+const projectOpen = ref(false)
+const masthead = useTemplateRef('masthead')
+const projectGroup = useTemplateRef('projectGroup')
+const projectButton = useTemplateRef('projectButton')
 const menuButton = ref<HTMLButtonElement>()
 const year = new Date().getFullYear()
 
-watch(() => route.fullPath, () => { menuOpen.value = false })
+function closeNavigation() {
+  projectOpen.value = false
+  menuOpen.value = false
+}
 
-function closeMenu() {
-  if (menuOpen.value) {
-    menuOpen.value = false
+function toggleMenu() {
+  projectOpen.value = false
+  menuOpen.value = !menuOpen.value
+}
+
+function escapeNavigation() {
+  if (projectOpen.value) {
+    projectOpen.value = false
+    projectButton.value?.focus()
+  } else if (menuOpen.value) {
+    closeNavigation()
     menuButton.value?.focus()
   }
 }
+
+function dismissOutside(event: Event) {
+  if (!(event.target instanceof Node)) return
+  if (!masthead.value?.contains(event.target)) {
+    closeNavigation()
+  } else if (!menuOpen.value && !projectGroup.value?.contains(event.target)) {
+    // The inline mobile submenu must not move the link under a finger before the click.
+    projectOpen.value = false
+  }
+}
+
+watch(() => route.fullPath, closeNavigation)
+onMounted(() => {
+  document.addEventListener('pointerdown', dismissOutside)
+  document.addEventListener('focusin', dismissOutside)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', dismissOutside)
+  document.removeEventListener('focusin', dismissOutside)
+})
 
 useHead({
   titleTemplate: title => title ? title + ' | ' + pl.name : pl.name,
@@ -26,27 +61,39 @@ useSeoMeta({
 
 <template>
   <a class="skip" href="#content">{{ pl.skip }}</a>
-  <header class="masthead" @keydown.esc="closeMenu">
+  <header ref="masthead" class="masthead" @keydown.esc="escapeNavigation">
     <div class="wrap header-inner">
-      <NuxtLink class="brand" to="/" @click="menuOpen = false">
+      <NuxtLink class="brand" to="/" @click="closeNavigation">
         <img src="/images/author-mark-green.svg" width="50" height="26" alt="">
         {{ pl.name }}
       </NuxtLink>
       <button
         ref="menuButton" type="button" class="menu-button"
         aria-controls="navigation" :aria-expanded="menuOpen" :aria-label="menuOpen ? pl.close : pl.menu"
-        @click="menuOpen = !menuOpen"
+        @click="toggleMenu"
       >
         <UIcon :name="menuOpen ? 'i-lucide-x' : 'i-lucide-menu'" />
       </button>
-      <nav id="navigation" :aria-label="pl.navigation" :class="{ 'is-open': menuOpen }" @click="menuOpen = false">
-        <NuxtLink to="/rejestr">{{ pl.registry }}</NuxtLink>
-        <NuxtLink to="/o-projekcie">{{ pl.about }}</NuxtLink>
-        <NuxtLink class="button compact" to="/deklaracja">{{ pl.declare }}</NuxtLink>
+      <nav id="navigation" :aria-label="pl.navigation" :class="{ 'is-open': menuOpen }">
+        <NuxtLink to="/rejestr" @click="closeNavigation">{{ pl.registry }}</NuxtLink>
+        <div ref="projectGroup" class="project-group">
+          <button
+            ref="projectButton" type="button" class="project-toggle"
+            aria-controls="project-links" :aria-expanded="projectOpen" @click="projectOpen = !projectOpen"
+          >
+            {{ pl.about }} <UIcon name="i-lucide-chevron-down" aria-hidden="true" />
+          </button>
+          <ul v-show="projectOpen" id="project-links" class="project-links">
+            <li><NuxtLink to="/o-projekcie" @click="closeNavigation">{{ pl.meetUs }}</NuxtLink></li>
+            <li><NuxtLink to="/partnerzy" @click="closeNavigation">{{ pl.partners.title }}</NuxtLink></li>
+            <li><NuxtLink to="/dla-mediow" @click="closeNavigation">{{ pl.media.title }}</NuxtLink></li>
+          </ul>
+        </div>
+        <NuxtLink class="button compact" to="/deklaracja" @click="closeNavigation">{{ pl.declare }}</NuxtLink>
       </nav>
     </div>
   </header>
-  <main id="content" tabindex="-1" @click="menuOpen = false">
+  <main id="content" tabindex="-1">
     <NuxtPage />
   </main>
   <footer>

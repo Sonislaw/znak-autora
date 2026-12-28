@@ -60,10 +60,17 @@ async function copyText() {
           </button>
           <p v-if="manualCopy" class="fine" role="status">{{ media.manualCopy }}</p>
         </div>
-        <div ref="quote">
+        <div ref="quote" class="quote">
           <p>{{ pl.name }} (<a class="text-link" href="https://znakautora.pl/">znakautora.pl</a>) {{ media.project }}</p>
           <p>{{ media.origin }}</p>
         </div>
+        <figure class="founder-profile">
+          <FounderPortrait alt="" />
+          <figcaption>
+            <strong>{{ pl.legal.contact }}</strong>
+            {{ media.founderRole }}
+          </figcaption>
+        </figure>
       </div>
     </section>
 
@@ -173,6 +180,37 @@ button, p + p, ol + p {
   margin-top: 1.4rem;
 }
 
+@media (width > 53rem) {
+  .quote {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+}
+
+.founder-profile {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.founder-profile img {
+  flex: none;
+  width: clamp(5rem, 7vw, 6.5rem);
+  padding: .2rem;
+}
+
+.founder-profile figcaption {
+  margin: 0;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.founder-profile strong {
+  display: block;
+  margin-bottom: .25rem;
+  color: var(--pine);
+  font: 600 1.5rem / 1.1 var(--display);
+}
+
 ul, ol {
   margin: 0;
   padding-left: 1.4rem;
@@ -200,7 +238,7 @@ li::marker {
   text-align: center;
 }
 
-figure {
+.materials figure {
   display: grid;
   grid-template-rows: auto 1fr auto;
 }
@@ -224,7 +262,7 @@ figure {
   width: 60%;
 }
 
-figcaption {
+.materials figcaption {
   margin-block: 1rem;
   font-size: 1rem;
   font-weight: 650;

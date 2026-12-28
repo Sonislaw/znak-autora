@@ -226,7 +226,54 @@ h3, .columns h2, .badge-panel h2, .empty h2, legend {
   font-weight: 550;
 }
 
-.pages a, .footer-links a:hover, .text-link, .masthead nav a:not(.button):is(:hover, [aria-current="page"]) {
+.project-group {
+  position: relative;
+  -webkit-tap-highlight-color: #0647381a;
+}
+
+.project-toggle, .project-links a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.project-toggle {
+  gap: .35rem;
+}
+
+.project-toggle .iconify {
+  font-size: .9em;
+}
+
+.project-toggle[aria-expanded="true"] .iconify {
+  transform: rotate(180deg);
+}
+
+.project-links {
+  position: absolute;
+  top: calc(100% + .45rem);
+  left: -1.2rem;
+  min-width: 12.5rem;
+  padding: .4rem;
+  list-style: none;
+  background: var(--light);
+  border: 1px solid var(--line);
+  border-radius: .85rem;
+  box-shadow: 0 .65rem 1.4rem #082f261a;
+}
+
+.project-links a {
+  padding: .45rem .8rem;
+  border-radius: .5rem;
+}
+
+.project-links a:where(:hover, :focus-visible, [aria-current="page"]) {
+  background: #e8edde;
+  color: var(--pine);
+}
+
+.pages a, .footer-links a:hover, .text-link, .masthead nav a:not(.button):is(:hover, [aria-current="page"]),
+.project-toggle:is(:hover, [aria-expanded="true"]), .project-group:has([aria-current="page"]) .project-toggle {
   text-decoration: underline;
   text-underline-offset: .27em;
   text-decoration-thickness: 1px;
@@ -537,11 +584,40 @@ footer {
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 1.3rem;
-    padding: 1.6rem var(--gutter) 2rem;
+    gap: .45rem;
+    max-height: calc(100dvh - 4.3rem);
+    overflow-y: auto;
+    padding: 1rem var(--gutter) 1.5rem;
     background: var(--paper);
     border-block: 1px solid var(--line);
     box-shadow: 0 .6rem 1rem #082f2614;
+  }
+
+  .masthead nav > a:not(.button) {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+
+  .masthead .button {
+    margin-top: .5rem;
+  }
+
+  .project-toggle {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .project-links {
+    position: static;
+    margin: .25rem 0 .6rem .25rem;
+    min-width: 0;
+    padding: 0 0 0 .5rem;
+    background: transparent;
+    border: 0;
+    border-left: 1px solid var(--line);
+    border-radius: 0;
+    box-shadow: none;
   }
 
   .eyebrow {

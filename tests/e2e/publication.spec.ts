@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test'
 import { createHash, randomBytes } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { PNG } from 'pngjs'
@@ -326,8 +326,17 @@ test('loads the main navigation, FAQ and a genuine 404 at mobile and desktop wid
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', baseURL + '/')
   const menu = page.locator('.menu-button')
   if (await menu.isVisible()) await menu.click()
-  await page.locator('header a[href="/o-projekcie"]').click()
+  const project = page.locator('#navigation').getByRole('button', { name: 'O projekcie' })
+  await project.click()
+  await page.locator('#navigation').getByRole('link', { name: 'Poznajmy się' }).click()
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', baseURL + '/o-projekcie')
+  const founder = page.locator('#od-pomyslodawcy')
+  await expect(founder.locator('h2')).toHaveText('Od pomysłodawcy…')
+  const portrait = founder.getByRole('img', { name: 'Andrzej Sobczyk, pomysłodawca Znaku Autora' })
+  await portrait.scrollIntoViewIfNeeded()
+  await portrait.evaluate((image: HTMLImageElement) => image.decode())
+  await expect(founder.getByRole('link', { name: 'współtwórcą wraz z AI' })).toHaveAttribute('href', '/d/ZA-7B2D65193456')
+  await expect(page.locator('#od-pomyslodawcy + #pytania')).toHaveCount(1)
   const first = page.locator('details').first()
   await first.locator('summary').click()
   await expect(first.locator('p')).toBeVisible()
@@ -557,6 +566,11 @@ test('opens the media page from the footer and copies only the two quoted paragr
     await expect(page.locator(region).getByRole('link', { name: contactEmail })).toHaveAttribute('href', contactHref)
   }
   const quote = page.locator('main section').first()
+  const profile = quote.locator('figure')
+  await expect(profile.locator('figcaption')).toContainText('Andrzej Sobczyk')
+  await expect(profile.locator('img')).toHaveAttribute('src', '/images/andrzej-sobczyk.webp')
+  await profile.scrollIntoViewIfNeeded()
+  await profile.locator('img').evaluate((image: HTMLImageElement) => image.decode())
   const paragraphs = await quote.locator('p').allTextContents()
   expect(paragraphs).toHaveLength(2)
   expect(paragraphs[0]).toMatch(/^Znak Autora \(znakautora.pl\) to publiczny rejestr/)
@@ -591,8 +605,9 @@ test('serves a social preview and all six press downloads at desktop and mobile 
       await checkMark(page, bytes, path.slice(-3), 'https://znakautora.pl/d/ZA-7B2D65193456')
     }
   }
-  await expect(page.locator('main figure img')).toHaveCount(4)
-  await page.evaluate(() => Promise.all(Array.from(document.querySelectorAll('figure img'), img => (img as HTMLImageElement).decode())))
+  const previews = page.locator('main .materials figure img')
+  await expect(previews).toHaveCount(4)
+  await previews.evaluateAll(images => Promise.all(images.map(image => (image as HTMLImageElement).decode())))
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
@@ -869,4 +884,50 @@ test('manages partners through the protected dashboard and publishes only visibl
   } finally {
     await visitor.close()
   }
+})
+
+test('expands the project links independently and leaves the footer destinations unchanged', async ({ page, isMobile }) => {
+  await page.goto('/')
+  const menu = page.locator('.menu-button')
+  const trigger = page.getByRole('button', { name: 'O projekcie' })
+  const links = page.locator('#project-links')
+  const press = async (target: Locator) => isMobile ? target.tap() : target.click()
+  const destinations = [
+    ['Poznajmy się', '/o-projekcie'],
+    ['Partnerzy', '/partnerzy'],
+    ['Dla mediów', '/dla-mediow'],
+  ] as const
+  if (isMobile) await press(menu)
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  await press(trigger)
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  await expect(links.getByRole('link')).toHaveText(destinations.map(([label]) => label))
+  await press(trigger)
+  await expect(links).toBeHidden()
+  await trigger.press('Enter')
+  await expect(links).toBeVisible()
+  await page.keyboard.press('Tab')
+  await expect(links.getByRole('link').first()).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(links).toBeHidden()
+  await expect(trigger).toBeFocused()
+  await press(trigger)
+  if (isMobile) await press(menu)
+  else await page.locator('main h1').click()
+  await expect(links).toBeHidden()
+  for (const [label, path] of destinations) {
+    if (isMobile) await press(menu)
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    await press(trigger)
+    await press(links.getByRole('link', { name: label }))
+    await expect(page).toHaveURL(new RegExp(path + '$'))
+    await expect(links).toBeHidden()
+    if (isMobile) await expect(menu).toHaveAttribute('aria-expanded', 'false')
+    await expect(page.locator('footer a[href="' + path + '"]')).toHaveText(path === '/o-projekcie' ? 'O projekcie' : label)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+  if (isMobile) await press(menu)
+  await press(trigger)
+  await press(page.locator('#navigation a[href="/deklaracja"]'))
+  await expect(page).toHaveURL(/\/deklaracja$/)
 })
