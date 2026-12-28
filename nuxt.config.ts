@@ -98,6 +98,7 @@ function polishContent() {
       postscript: 'PS Chcesz wesprzeć Znak Autora?',
       founder: 'Postaw mi kawę',
       materials: 'Postaw kawę na BuyCoffee',
+      notice: 'Wpłata jest dobrowolna i nie wiąże się z żadnymi świadczeniami w zamian.',
       newTab: 'otwiera się w nowej karcie',
     },
     forAuthors: 'Dla twórców',

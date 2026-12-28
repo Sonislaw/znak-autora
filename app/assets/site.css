@@ -486,6 +486,9 @@ footer {
 }
 
 .footer-grid .footer-support {
+  --support-notice-color: #d0dbd2;
+
+  max-width: 25rem;
   margin-top: 1.1rem;
   color: #e0b768;
 }

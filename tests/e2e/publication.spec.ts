@@ -553,6 +553,7 @@ test('shows identical ordered categories on forms, filters and fictional example
 
 test('links to voluntary support without loading BuyCoffee on the site', async ({ page }) => {
   const supportUrl = 'https://buycoffee.to/znak-autora'
+  const notice = 'Wpłata jest dobrowolna i nie wiąże się z żadnymi świadczeniami w zamian.'
   const requests: string[] = []
   await page.context().route('https://buycoffee.to/**', route => {
     requests.push(route.request().url())
@@ -569,6 +570,10 @@ test('links to voluntary support without loading BuyCoffee on the site', async (
     await expect(support).toHaveAttribute('target', '_blank')
     await expect(support).toHaveAttribute('rel', 'noopener noreferrer')
     await expect(support).toHaveAccessibleName(/otwiera się w nowej karcie/)
+    for (const link of await page.locator('a[href="' + supportUrl + '"]').all()) {
+      await expect(link).toHaveAccessibleDescription(notice)
+      await expect(link.locator('..').getByText(notice, { exact: true })).toBeVisible()
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   }
   expect(requests).toEqual([])
