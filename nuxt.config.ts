@@ -4,6 +4,9 @@ import { socialArt } from './scripts/social-art.mjs'
 
 const workerConfig = {
   name: 'znak-autora',
+  // Keep the dashboard's custom-domain-only routing on subsequent deploys.
+  workers_dev: false,
+  preview_urls: false,
   ratelimits: [{ name: 'PUBLISH_LIMIT', namespace_id: '412241', simple: { limit: 15, period: 60 } }],
 }
 
@@ -11,6 +14,9 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-12-12',
   modules: ['@nuxt/ui'],
   ui: { colorMode: false },
+  // The landing page only needs the independent header controls.
+  routeRules: { '/': { noScripts: true } },
+  features: { inlineStyles: true },
   css: [
     '@fontsource-variable/cormorant-garamond',
     '@fontsource-variable/cormorant-garamond/wght-italic.css',

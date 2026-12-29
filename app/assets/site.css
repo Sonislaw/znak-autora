@@ -1,3 +1,4 @@
+@import "./fonts.css";
 @import "./forms.css";
 
 :root {
@@ -9,8 +10,8 @@
   --muted: #4a6257;
   --line: #d7ccb2;
   --ochre: #925512;
-  --display: "Cormorant Garamond Variable", georgia, serif;
-  --sans: "Manrope Variable", system-ui, sans-serif;
+  --display: "Cormorant Garamond PL", "Cormorant Garamond Variable", georgia, serif;
+  --sans: "Manrope PL", "Manrope Variable", system-ui, sans-serif;
   --gutter: clamp(1.25rem, 5vw, 4rem);
   --section: clamp(4rem, 7vw, 7rem);
 
@@ -279,6 +280,9 @@ h3, .columns h2, .badge-panel h2, .empty h2, legend {
   text-decoration-thickness: 1px;
 }
 
+.project-toggle[aria-expanded="false"] + .project-links,
+.menu-button[aria-expanded="false"] .close-icon,
+.menu-button[aria-expanded="true"] .menu-icon,
 .menu-button {
   display: none;
 }
@@ -557,7 +561,7 @@ footer {
     max-width: 37rem;
   }
 
-  .hero-art, .about-intro img {
+  .hero-art, .about-intro picture {
     width: min(95%, 32rem);
     justify-self: center;
   }
@@ -598,7 +602,7 @@ footer {
     display: none;
   }
 
-  .masthead nav.is-open {
+  .menu-button[aria-expanded="true"] + nav {
     position: absolute;
     inset: 100% 0 auto;
     display: flex;

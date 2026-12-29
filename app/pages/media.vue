@@ -297,7 +297,7 @@ li::marker {
     gap: 1.5rem;
   }
 
-  .about-intro img {
+  .about-intro picture {
     width: min(85%, 24rem);
   }
 }

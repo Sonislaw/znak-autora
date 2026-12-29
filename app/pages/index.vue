@@ -4,6 +4,12 @@ import { methods } from '#shared/registry'
 const { pl } = useAppConfig()
 const home = pl.landing
 const icons = ['i-lucide-pen-line', 'i-lucide-book-open', 'i-lucide-qr-code']
+useServerHead({
+  link: ['manrope', 'cormorant-garamond', 'cormorant-garamond-italic'].map(name => ({
+    rel: 'preload', as: 'font', href: '/fonts/' + name + '-pl.woff2',
+    type: 'font/woff2', crossorigin: 'anonymous' as const,
+  })),
+})
 usePublicPage({ path: '/', title: pl.seo.home, description: pl.description })
 </script>
 

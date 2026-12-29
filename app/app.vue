@@ -1,54 +1,12 @@
 <script setup lang="ts">
+import navigation from '~/assets/navigation.js?raw'
+
 const { pl } = useAppConfig()
 const route = useRoute()
-const menuOpen = ref(false)
-const projectOpen = ref(false)
-const masthead = useTemplateRef('masthead')
-const projectGroup = useTemplateRef('projectGroup')
-const projectButton = useTemplateRef('projectButton')
-const menuButton = ref<HTMLButtonElement>()
 const year = new Date().getFullYear()
 
-function closeNavigation() {
-  projectOpen.value = false
-  menuOpen.value = false
-}
-
-function toggleMenu() {
-  projectOpen.value = false
-  menuOpen.value = !menuOpen.value
-}
-
-function escapeNavigation() {
-  if (projectOpen.value) {
-    projectOpen.value = false
-    projectButton.value?.focus()
-  } else if (menuOpen.value) {
-    closeNavigation()
-    menuButton.value?.focus()
-  }
-}
-
-function dismissOutside(event: Event) {
-  if (!(event.target instanceof Node)) return
-  if (!masthead.value?.contains(event.target)) {
-    closeNavigation()
-  } else if (!menuOpen.value && !projectGroup.value?.contains(event.target)) {
-    // The inline mobile submenu must not move the link under a finger before the click.
-    projectOpen.value = false
-  }
-}
-
-watch(() => route.fullPath, closeNavigation)
-onMounted(() => {
-  document.addEventListener('pointerdown', dismissOutside)
-  document.addEventListener('focusin', dismissOutside)
-})
-onBeforeUnmount(() => {
-  document.removeEventListener('pointerdown', dismissOutside)
-  document.removeEventListener('focusin', dismissOutside)
-})
-
+// Run once per document, including the server-only landing page.
+useServerHead({ script: [{ innerHTML: navigation, tagPosition: 'bodyClose' }] })
 useHead({
   titleTemplate: title => title ? title + ' | ' + pl.name : pl.name,
 })
@@ -61,35 +19,35 @@ useSeoMeta({
 
 <template>
   <a class="skip" href="#content">{{ pl.skip }}</a>
-  <header ref="masthead" class="masthead" @keydown.esc="escapeNavigation">
+  <header class="masthead">
     <div class="wrap header-inner">
-      <NuxtLink class="brand" to="/" @click="closeNavigation">
+      <NuxtLink class="brand" to="/">
         <img src="/images/author-mark-green.svg" width="50" height="26" alt="">
         {{ pl.name }}
       </NuxtLink>
       <button
-        ref="menuButton" type="button" class="menu-button"
-        aria-controls="navigation" :aria-expanded="menuOpen" :aria-label="menuOpen ? pl.close : pl.menu"
-        @click="toggleMenu"
+        type="button" class="menu-button"
+        aria-controls="navigation" aria-expanded="false" :aria-label="pl.menu" :data-close="pl.close"
       >
-        <UIcon :name="menuOpen ? 'i-lucide-x' : 'i-lucide-menu'" />
+        <UIcon class="menu-icon" name="i-lucide-menu" aria-hidden="true" />
+        <UIcon class="close-icon" name="i-lucide-x" aria-hidden="true" />
       </button>
-      <nav id="navigation" :aria-label="pl.navigation" :class="{ 'is-open': menuOpen }">
-        <NuxtLink to="/rejestr" @click="closeNavigation">{{ pl.registry }}</NuxtLink>
-        <div ref="projectGroup" class="project-group">
+      <nav id="navigation" :aria-label="pl.navigation">
+        <NuxtLink to="/rejestr">{{ pl.registry }}</NuxtLink>
+        <div class="project-group">
           <button
-            ref="projectButton" type="button" class="project-toggle"
-            aria-controls="project-links" :aria-expanded="projectOpen" @click="projectOpen = !projectOpen"
+            type="button" class="project-toggle"
+            aria-controls="project-links" aria-expanded="false"
           >
             {{ pl.about }} <UIcon name="i-lucide-chevron-down" aria-hidden="true" />
           </button>
-          <ul v-show="projectOpen" id="project-links" class="project-links">
-            <li><NuxtLink to="/o-projekcie" @click="closeNavigation">{{ pl.meetUs }}</NuxtLink></li>
-            <li><NuxtLink to="/partnerzy" @click="closeNavigation">{{ pl.partners.title }}</NuxtLink></li>
-            <li><NuxtLink to="/dla-mediow" @click="closeNavigation">{{ pl.media.title }}</NuxtLink></li>
+          <ul id="project-links" class="project-links">
+            <li><NuxtLink to="/o-projekcie">{{ pl.meetUs }}</NuxtLink></li>
+            <li><NuxtLink to="/partnerzy">{{ pl.partners.title }}</NuxtLink></li>
+            <li><NuxtLink to="/dla-mediow">{{ pl.media.title }}</NuxtLink></li>
           </ul>
         </div>
-        <NuxtLink class="button compact" to="/deklaracja" @click="closeNavigation">{{ pl.declare }}</NuxtLink>
+        <NuxtLink class="button compact" to="/deklaracja">{{ pl.declare }}</NuxtLink>
       </nav>
     </div>
   </header>

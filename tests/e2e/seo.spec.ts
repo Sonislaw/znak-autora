@@ -100,3 +100,24 @@ test('links valid XML from robots and redirects duplicate paths without losing q
   expect(redirect.status()).toBe(308)
   expect(redirect.headers().location).toBe(baseURL + '/rejestr?kategoria=film')
 })
+
+test('keeps the first render light and the menu usable after returning home', async ({ page, isMobile }) => {
+  await page.goto('/?utm_source=test')
+  await expect(page.locator('script[src], link[rel="modulepreload"], link[rel="stylesheet"]')).toHaveCount(0)
+  const picture = page.locator('.hero img')
+  await picture.evaluate(async image => (image as HTMLImageElement).decode())
+  expect(await picture.evaluate(image => (image as HTMLImageElement).currentSrc)).toMatch(/\.avif$/)
+  const fonts = await page.evaluate(async () => {
+    await document.fonts.ready
+    return performance.getEntriesByType('resource').filter(entry => entry.name.endsWith('.woff2')).length
+  })
+  expect(fonts).toBeLessThanOrEqual(3)
+
+  await page.locator('.hero a[href="/deklaracja"]').click()
+  await expect(page.locator('#description')).toBeVisible()
+  await page.locator('.masthead .brand').click()
+  await expect(picture).toBeVisible()
+  if (isMobile) await page.locator('.menu-button').tap()
+  await page.locator('.project-toggle').click()
+  await expect(page.locator('#project-links')).toBeVisible()
+})

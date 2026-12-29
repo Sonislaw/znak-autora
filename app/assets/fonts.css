@@ -1,0 +1,25 @@
+/* Latin and Polish in one request per face. Fontsource covers other scripts.
+   Google Fonts variable sources, Manrope 4.505 and Cormorant Garamond 4.001.
+   fonttools subset <source.ttf> --flavor=woff2 --no-hinting
+   --unicodes=0000-00FF,0104-0107,0118-0119,0141-0144,015A-015B,0179-017C,0300-030C,0328,2000-206F,20AC,2122,2190-2193,2212,2215,FEFF,FFFD */
+@font-face {
+  font-family: "Manrope PL";
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/fonts/manrope-pl.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Cormorant Garamond PL";
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("/fonts/cormorant-garamond-pl.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Cormorant Garamond PL";
+  font-weight: 300 700;
+  font-style: italic;
+  font-display: swap;
+  src: url("/fonts/cormorant-garamond-italic-pl.woff2") format("woff2");
+}
