@@ -1,5 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises'
-import { chromium } from '@playwright/test'
+import { Resvg, initWasm } from '@resvg/resvg-wasm'
+import { createRequire } from 'node:module'
 import { create } from 'fontkitten'
 import woff2 from 'wawoff2'
 
@@ -28,21 +29,14 @@ await writeFile('server/templates/address-glyphs.json', JSON.stringify(letters, 
 const { personalizedMark } = await import('../server/utils/mark.ts')
 const template = await readFile('server/templates/author-mark.svg', 'utf8')
 const svg = personalizedMark(template, example)
-const browser = await chromium.launch()
+const require = createRequire(import.meta.url)
+await initWasm(await readFile(require.resolve('@resvg/resvg-wasm/index_bg.wasm')))
+const renderer = new Resvg(svg, { fitTo: { mode: 'zoom', value: 2 } })
+const image = renderer.render()
 try {
-  const page = await browser.newPage()
-  const png = await page.evaluate(async (source) => {
-    const image = new Image()
-    image.src = 'data:image/svg+xml;base64,' + source
-    await image.decode()
-    const canvas = document.createElement('canvas')
-    canvas.width = image.naturalWidth * 2
-    canvas.height = image.naturalHeight * 2
-    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
-    return canvas.toDataURL('image/png').split(',')[1]
-  }, Buffer.from(svg).toString('base64'))
   await writeFile('public/images/author-mark-qr.svg', svg)
-  await writeFile('public/media/author-mark-qr.png', Buffer.from(png, 'base64'))
+  await writeFile('public/media/author-mark-qr.png', image.asPng())
 } finally {
-  await browser.close()
+  image.free()
+  renderer.free()
 }

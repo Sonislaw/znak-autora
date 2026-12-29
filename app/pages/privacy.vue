@@ -6,5 +6,5 @@ usePublicPage({ path: '/polityka-prywatnosci', title: pl.legal.privacyTitle, des
 </script>
 
 <template>
-  <LegalDocument :title="pl.legal.privacyTitle" :sections="privacyNotice" />
+  <LegalDocument :title="pl.legal.privacyTitle" :sections="privacyNotice" version="2026-12-28" />
 </template>

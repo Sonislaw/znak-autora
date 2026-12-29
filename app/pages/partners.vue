@@ -14,8 +14,13 @@ usePublicPage(() => ({
 <template>
   <article class="partners">
     <CommunityIntro :copy="t">
-      <div class="workshop">
-        <img src="/images/bookbinding-workshop.webp" width="1120" height="1400" alt="" fetchpriority="high">
+      <div class="partner-image">
+        <img
+          src="/images/partner-monogram.webp"
+          srcset="/images/partner-monogram-512.webp 512w, /images/partner-monogram.webp 1143w"
+          sizes="(max-width: 53rem) min(85vw, 28rem), min(33vw, 26rem)"
+          width="1143" height="868" :alt="t.illustration" fetchpriority="high"
+        >
       </div>
     </CommunityIntro>
     <section class="panel" :aria-label="t.title">
@@ -55,24 +60,21 @@ usePublicPage(() => ({
   overflow-wrap: anywhere;
 }
 
-.workshop {
+.partner-image {
   position: relative;
   margin: .75rem .75rem 0 0;
 }
 
-.workshop::before {
+.partner-image::before {
   position: absolute;
   content: "";
   inset: -.75rem -.75rem .75rem .75rem;
   border: 1px solid #ba9962;
 }
 
-.workshop img {
+.partner-image img {
   position: relative;
   width: 100%;
-  aspect-ratio: 1.2;
-  object-fit: cover;
-  object-position: center 57%;
 }
 
 .directory, .join {
@@ -131,13 +133,9 @@ li p {
 }
 
 @media (width <= 53rem) {
-  .workshop {
+  .partner-image {
     width: min(94%, 28rem);
     justify-self: center;
-  }
-
-  .workshop img {
-    aspect-ratio: 1.7;
   }
 
   ul {

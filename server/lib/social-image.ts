@@ -1,8 +1,6 @@
-import { initWasm, Resvg } from '@resvg/resvg-wasm'
-import wasm from '@resvg/resvg-wasm/index_bg.wasm?module'
+import { renderPng } from './render-png'
 import art, { type CardFont } from '#social-art'
 
-let ready: Promise<void> | undefined
 const textWidth = 642
 
 function glyph(char: string, font: CardFont) {
@@ -50,7 +48,6 @@ function fit(value: string, font: CardFont, maxSize: number, height: number) {
 }
 
 export async function socialImage(title: string, author: string, mark: string) {
-  await (ready ??= initWasm(wasm))
   const { pl } = useAppConfig()
   const work = fit(title, art.serif, 94, 244)
   const by = fit(author, art.sans, 36, 100)
@@ -73,15 +70,5 @@ export async function socialImage(title: string, author: string, mark: string) {
     badge,
     '</svg>',
   ].join('')
-  const renderer = new Resvg(source)
-  try {
-    const image = renderer.render()
-    try {
-      return image.asPng()
-    } finally {
-      image.free()
-    }
-  } finally {
-    renderer.free()
-  }
+  return renderPng(source)
 }

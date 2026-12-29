@@ -299,7 +299,10 @@ onBeforeUnmount(() => {
               <strong>{{ item.title }}</strong>
               <span>{{ item.author }}</span>
             </span>
-            <span class="meta">{{ pl.fields[item.category] }}<small>{{ formattedDate(item.submitted_at) }}</small></span>
+            <span class="meta">{{ pl.fields[item.category] }}
+              <small>{{ formattedDate(item.submitted_at) }}</small>
+              <small class="mark-views">{{ t.markViews }} {{ item.mark_views }}</small>
+            </span>
             <span class="statuses">
               <span class="status" :class="item.status">{{ t.states[item.status] }}</span>
               <span v-if="item.open_reports" class="reported"><UIcon name="i-lucide-flag" /> {{ t.open }} ({{ item.open_reports }})</span>

@@ -1,3 +1,4 @@
+import type { CardFont } from '#social-art'
 import qrcode from 'qrcode-generator'
 import letters from '../templates/address-glyphs.json' with { type: 'json' }
 
@@ -61,23 +62,40 @@ function addressLettering(prefix: string, code: string) {
   return `<g transform="translate(4 41.65) scale(${29 / x} ${-1.73 / letters.unitsPerEm})">${paths.join('')}</g>`
 }
 
-export function personalizedMark(template: string, target: URL) {
+// Only inactive marks get a status overlay. Use outlines for print and PNG.
+function inactiveOverlay(label: string, font: CardFont) {
+  const size = 4.1 / font.units
+  const rows = label.split(' ').map((line, i) => {
+    let x = 0
+    const paths = Array.from(line, char => {
+      const [advance, path] = font.glyphs[char]!
+      const glyph = path ? `<path transform="translate(${x} 0)" d="${path}"/>` : ''
+      x += advance
+      return glyph
+    })
+    const y = 26.9 + i * 4.6
+    return `<g transform="translate(${(37 - x * size) / 2} ${y}) scale(${size} ${-size})">${paths.join('')}</g>`
+  })
+  const band = '<rect x="1.5" y="22.5" width="34" height="10.8" rx="1" fill="#822c22"/>'
+  return band + '<g fill="white">' + rows.join('') + '</g>'
+}
+
+export function personalizedMark(template: string, target: URL, inactive?: { label: string, font: CardFont }) {
   const match = target.pathname.match(/^\/d\/(ZA-[A-F0-9]{12})$/)
   if (!match || !/^https?:$/.test(target.protocol) || target.username || target.password || target.search || target.hash) {
     throw new Error('Expected a public declaration URL')
   }
   const prefix = target.host + '/d/'
   const code = match[1]!
+  const qr = matrix(target.href)
+  const title = inactive?.label ?? 'ZA TYM DZIEŁEM STOI CZŁOWIEK.'
+  const description = inactive ? title + '. ' + prefix + code : 'Kod QR do ' + target.href + '. ' + title
   return template
     .replaceAll('{{target}}', target.href)
-    .replace('{{address}}', prefix + code)
+    .replaceAll('{{address}}', prefix + code)
+    .replace('{{title}}', title)
+    .replace('{{description}}', description)
     .replace('{{lettering}}', addressLettering(prefix, code))
-    .replace('{{matrix}}', matrix(target.href))
-}
-
-export async function declarationMark(code: string, siteUrl: string) {
-  const asset = await useStorage('assets:marks').getItemRaw<string | Uint8Array>('author-mark.svg')
-  if (!asset) throw createError({ statusCode: 500, statusMessage: 'Mark template unavailable' })
-  const template = typeof asset === 'string' ? asset : new TextDecoder().decode(asset)
-  return personalizedMark(template, new URL('/d/' + code, siteUrl))
+    .replace('{{matrix}}', inactive ? '<g opacity=".16">' + qr + '</g>' : qr)
+    .replace('{{overlay}}', inactive ? inactiveOverlay(inactive.label, inactive.font) : '')
 }

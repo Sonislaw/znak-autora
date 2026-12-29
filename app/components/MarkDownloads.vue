@@ -1,64 +1,175 @@
 <script setup lang="ts">
 const props = defineProps<{ code: string }>()
 const { pl } = useAppConfig()
-// A cached mark from before a domain change may still encode the previous URL.
-const site = new URL(useRuntimeConfig().public.siteUrl)
-const source = '/api/marks/' + props.code + '?site=' + encodeURIComponent(site.origin)
-const image = ref<HTMLImageElement>()
+const t = pl.entry
+const origin = new URL(useRuntimeConfig().public.siteUrl).origin
+const source = '/api/marks/' + props.code
+const width = ref(160)
+const markup = computed(() => '<a href="' + origin + '/d/' + props.code + '"><img src="' + origin
+  + '/znak/' + props.code + '.svg" alt="' + t.markAlt + '" width="' + width.value + '"></a>')
+const field = useTemplateRef('field')
 const failed = ref(false)
-const converting = ref(false)
-const downloadFailed = ref(false)
 const attempt = ref(0)
+const copyState = ref<'ready' | 'copied' | 'manual'>('ready')
+let reset: ReturnType<typeof setTimeout>
+onBeforeUnmount(() => clearTimeout(reset))
+watch(width, () => { copyState.value = 'ready' })
 
-async function downloadPng() {
-  if (!image.value || converting.value) return
-  downloadFailed.value = false
-  converting.value = true
+async function copyCode() {
+  clearTimeout(reset)
+  const html = markup.value
   try {
-    await image.value.decode()
-    const canvas = document.createElement('canvas')
-    canvas.width = image.value.naturalWidth * 2
-    canvas.height = image.value.naturalHeight * 2
-    const context = canvas.getContext('2d')
-    if (!context) throw new Error('Canvas unavailable')
-    context.drawImage(image.value, 0, 0, canvas.width, canvas.height)
-    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'))
-    if (!blob) throw new Error('PNG conversion failed')
-    const link = document.createElement('a')
-    link.href = URL.createObjectURL(blob)
-    link.download = props.code + '.png'
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(link.href), 5000)
+    await navigator.clipboard.writeText(html)
   } catch {
-    downloadFailed.value = true
-  } finally {
-    converting.value = false
+    field.value?.focus()
+    field.value?.select()
+    copyState.value = 'manual'
+    try {
+      if (!document.execCommand('copy')) return
+    } catch { return }
   }
-}
-
-function retry() {
-  attempt.value++
-  failed.value = false
+  if (markup.value !== html) return
+  copyState.value = 'copied'
+  reset = setTimeout(() => { copyState.value = 'ready' }, 2500)
 }
 </script>
 
 <template>
-  <aside class="badge-panel">
-    <h2>{{ pl.entry.badge }}</h2>
-    <template v-if="failed">
-      <p role="alert">{{ pl.entry.downloadError }}</p>
-      <button type="button" class="button compact" @click="retry">{{ pl.listing.retry }}</button>
-    </template>
-    <template v-else>
-      <img ref="image" :src="attempt ? source + '&v=' + attempt : source" :alt="pl.entry.badge + ' ' + code" width="260" height="314" @error="failed = true">
-      <p>{{ pl.entry.svgHelp }}</p>
-      <div class="downloads">
-        <a class="button compact" :href="source" :download="code + '.svg'">{{ pl.entry.download }} SVG</a>
-        <button type="button" class="button compact secondary" :disabled="converting" @click="downloadPng">
-          {{ converting ? pl.entry.wait : pl.entry.download + ' PNG' }}
-        </button>
+  <aside class="badge-panel embed" aria-labelledby="download-title embed-title">
+    <h2 id="download-title">{{ t.downloadTitle }}</h2>
+    <p class="instruction">{{ t.downloadHelp }}</p>
+    <div class="downloads">
+      <a class="button compact secondary" :href="source" :download="code + '.svg'">{{ t.download }} SVG</a>
+      <a class="button compact secondary" :href="source + '?format=png'" :download="code + '.png'">{{ t.download }} PNG</a>
+    </div>
+    <h2 id="embed-title">{{ t.badge }}</h2>
+    <p class="instruction">{{ t.embedHelp }}</p>
+    <div class="preview-row">
+      <div v-if="failed">
+        <p role="alert">{{ t.downloadError }}</p>
+        <button type="button" class="button compact" @click="attempt++; failed = false">{{ pl.listing.retry }}</button>
       </div>
-      <p v-if="downloadFailed" class="error" role="alert">{{ pl.entry.downloadError }}</p>
-    </template>
+      <img
+        v-else :src="attempt ? source + '?v=' + attempt : source" :alt="t.markAlt + ' ' + code"
+        :width="width" :height="Math.round(width * 44.75 / 37)" @error="failed = true"
+      >
+      <div class="widths" role="group" aria-labelledby="embed-width">
+        <span id="embed-width">{{ t.width }}</span>
+        <button
+          v-for="size of [120, 160, 220]" :key="size" type="button"
+          :aria-pressed="width === size" @click="width = size"
+        >{{ size }} px</button>
+      </div>
+    </div>
+    <label class="code-field">
+      {{ t.html }}
+      <textarea ref="field" rows="5" spellcheck="false" readonly :value="markup" @focus="field?.select()" />
+    </label>
+    <button type="button" class="button copy-code" @click="copyCode">
+      <UIcon :name="copyState === 'copied' ? 'i-lucide-check' : 'i-lucide-copy'" aria-hidden="true" />
+      <span aria-live="polite">{{ copyState === 'copied' ? t.codeCopied : t.copyCode }}</span>
+    </button>
+    <p v-if="copyState === 'manual'" role="status">{{ t.manual }}</p>
   </aside>
 </template>
+
+<style scoped>
+.embed {
+  position: static;
+  min-width: 0;
+  gap: .9rem;
+  grid-template-columns: minmax(0, 1fr);
+  container-type: inline-size;
+}
+
+.embed h2 {
+  text-wrap: balance;
+}
+
+.instruction {
+  text-wrap: pretty;
+}
+
+.preview-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7.5rem;
+  align-items: center;
+  width: 100%;
+  gap: 1.25rem;
+  min-height: 16.625rem;
+}
+
+.widths, .code-field {
+  display: grid;
+  gap: .45rem;
+  font-size: .9rem;
+  font-weight: 650;
+}
+
+.widths button {
+  min-height: 2.75rem;
+  border: 1px solid #839789;
+  border-radius: 2rem;
+  color: var(--pine);
+}
+
+.widths button:hover {
+  background: #e4e6d3;
+}
+
+.widths button[aria-pressed="true"] {
+  background: var(--pine);
+  color: white;
+  border-color: var(--pine);
+}
+
+.code-field, .copy-code {
+  width: 100%;
+}
+
+.code-field {
+  text-align: left;
+}
+
+.code-field textarea {
+  width: 100%;
+  min-width: 0;
+  padding: .8rem;
+  background: white;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: .65rem;
+  font: .8125rem / 1.5 monospace;
+  resize: vertical;
+  overflow-wrap: anywhere;
+  field-sizing: content;
+  min-height: 6rem;
+}
+
+.downloads {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  padding-bottom: 1.5rem;
+  margin-bottom: .6rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.downloads .button {
+  padding-inline: .5rem;
+}
+
+@container (width < 23rem) {
+  .preview-row {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: auto;
+  }
+
+  .widths {
+    grid-template-columns: repeat(3, 1fr);
+    gap: .4rem;
+  }
+
+  .widths span {
+    grid-column: 1 / -1;
+  }
+}
+</style>

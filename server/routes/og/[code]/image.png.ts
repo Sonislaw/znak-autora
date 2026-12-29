@@ -1,3 +1,4 @@
+import { declarationMark } from '../../../lib/mark-image'
 import { socialImage } from '../../../lib/social-image'
 
 export default defineEventHandler(async (event) => {

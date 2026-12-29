@@ -67,12 +67,13 @@ it('keeps new declarations private, makes confirmation single-use and enforces i
 it('allows only server access to private operations and removes the old publication path', async () => {
   for (const role of ['anon', 'authenticated']) {
     await db.exec('set role ' + role)
-    for (const operation of ['submit','confirm','open','save','delete','discard','resend','report','admin','admin_auth','partners','admin_partners']) {
+    for (const operation of ['mark','submit','confirm','open','save','delete','discard','resend','report','admin','admin_auth','partners','admin_partners']) {
       await expect(rpc(operation, {})).rejects.toMatchObject({ code: '42501' })
     }
     await expect(db.query('select email from author_registry.declarations')).rejects.toMatchObject({ code: '42501' })
     await expect(db.query('select * from author_registry.reports')).rejects.toMatchObject({ code: '42501' })
     await expect(db.query('select * from author_registry.partners')).rejects.toMatchObject({ code: '42501' })
+    await expect(db.query('select * from author_registry.issued_marks')).rejects.toMatchObject({ code: '42501' })
     await expect(db.query('select * from author_registry.admin_entries')).rejects.toMatchObject({ code: '42501' })
     await expect(db.query('select * from author_registry.admin_sessions')).rejects.toMatchObject({ code: '42501' })
     await expect(db.query('select * from author_registry.links')).rejects.toMatchObject({ code: '42501' })
@@ -318,15 +319,23 @@ it('preserves ownership, verification and visibility across concurrent moderatio
   const admin = (action: string, extra = {}) => rpc('admin', { action, session, code, ...extra })
   const pending = await admin('adminDetails')
   expect(pending.status).toBe('pending')
+  const mark = (count = true) => rpc('mark', { code, count })
+  expect(await mark()).toEqual({ status: 'missing' })
+  expect(pending.mark_views).toBe(0)
   for (const action of ['adminHide', 'adminRestore', 'adminEdit']) {
     await expect(admin(action, { revision: pending.revision })).rejects.toMatchObject({ code: 'PT409' })
   }
   await rpc('confirm', { digest: data.verify, purpose: 'activate' })
   await expect(admin('adminDelete', { revision: pending.revision, confirmation: code })).rejects.toMatchObject({ code: 'PT409' })
   const { revision, published_at } = await admin('adminDetails')
+  expect(await mark(false)).toEqual({ status: 'active', method: data.form.method })
+  await Promise.all([mark(), mark(), mark()])
+  expect(await admin('adminDetails')).toMatchObject({ mark_views: 3, revision })
+  expect(await admin('adminList', { query: code })).toMatchObject({ items: [{ code, mark_views: 3 }] })
   await expect(admin('adminEdit', { revision, form: { ...data.form, email: 'other@example.org' } })).rejects.toMatchObject({ code: 'PT422' })
   const hidden = await admin('adminHide', { revision })
   expect(hidden).toMatchObject({ status: 'hidden', code, published_at })
+  expect(await mark()).toEqual({ status: 'inactive' })
   expect((await search(code)).items).toHaveLength(0)
   expect(JSON.stringify(await rpc('sitemap', { offset: 0, size: 10000 }))).not.toContain(code)
   await expect(rpc('report', { code, requestId: crypto.randomUUID(), goodFaith: true })).rejects.toMatchObject({ code: 'PT410' })
@@ -338,14 +347,18 @@ it('preserves ownership, verification and visibility across concurrent moderatio
   const edited = await admin('adminDetails')
   const restored = await admin('adminRestore', { revision: edited.revision })
   expect(restored).toMatchObject({ title: 'Private edit', status: 'published', code, email, published_at })
+  expect(restored.mark_views).toBe(4)
+  expect(await mark()).toEqual({ status: 'active', method: data.form.method })
   const summary = JSON.stringify(await admin('adminList', { query: code }))
   for (const secret of [email, requestId, session, data.edit, data.seed]) expect(summary).not.toContain(secret)
   await expect(admin('adminDelete', { revision: restored.revision, confirmation: 'ZA-000000000000' })).rejects.toMatchObject({ code: 'PT422' })
   expect(await admin('adminDelete', { revision: restored.revision, confirmation: code })).toEqual({ deleted: true })
+  expect(await mark()).toEqual({ status: 'inactive' })
   await expect(rpc('open', { digest: data.edit })).rejects.toMatchObject({ code: 'PT410' })
   await rpc('admin_auth', { action: 'adminLogout', session })
   await expect(admin('adminList')).rejects.toMatchObject({ code: 'PT401' })
   await db.exec('reset role')
+  expect((await db.query('select * from author_registry.issued_marks where code=$1', [code])).rows).toEqual([{ code, views: null }])
 })
 
 it('keeps hidden partners private and preserves directory order, exact deletion and modification dates', async () => {

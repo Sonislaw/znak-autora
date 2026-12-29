@@ -88,6 +88,7 @@ function remove() {
             <dl>
               <dt>{{ pl.form.authorGroup }}</dt><dd>{{ entry.author }}</dd>
               <dt>{{ pl.form.category }}</dt><dd>{{ pl.fields[entry.category] }}</dd>
+              <dt>{{ t.markViews }}</dt><dd class="mark-views">{{ entry.mark_views }}</dd>
               <dt>{{ t.method }}</dt><dd>{{ pl.methods[entry.method].title }}</dd>
               <dt>{{ t.description }}</dt><dd class="prose">{{ entry.description || t.noDescription }}</dd>
               <template v-if="entry.link">

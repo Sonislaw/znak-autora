@@ -12,6 +12,8 @@ const example = new URL('https://znakautora.pl/d/ZA-7B2D65193456')
 it('keeps the public example identical to the mark served for the project declaration', () => {
   const sample = readSvg('public/images/author-mark-qr.svg')
   expect(sample).toBe(personalizedMark(template, example))
+  expect(sample).toContain('<title>ZA TYM DZIEŁEM STOI CZŁOWIEK.</title>')
+  expect(sample).not.toContain('Dzieło')
 })
 
 it('prints the full public address from the same URL as the QR, with no sample data', () => {
@@ -21,7 +23,7 @@ it('prints the full public address from the same URL as the QR, with no sample d
     const address = target.host + target.pathname
     expect(svg).toContain('href="' + target.href + '"')
     expect(svg).toContain('<title>' + address + '</title>')
-    expect(svg.split('id="declaration-address"')[1]!.match(/<path /g)).toHaveLength(address.length)
+    expect(svg.split('id="declaration-address"')[1]!.split('</a>')[0]!.match(/<path /g)).toHaveLength(address.length)
     expect(svg).not.toMatch(/7B2D65193456|NaN|undefined|\{\{/)
   }
 })

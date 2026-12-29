@@ -8,6 +8,7 @@ export interface AdminRow extends Pick<Declaration, 'code' | 'title' | 'author' 
   submitted_at: string
   published_at: string | null
   open_reports: number
+  mark_views: number
 }
 
 export interface AdminListing {

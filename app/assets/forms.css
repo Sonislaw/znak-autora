@@ -302,6 +302,8 @@
 }
 
 .detail {
+  grid-template-columns: minmax(0, 1.35fr) minmax(26rem, 1fr);
+  gap: clamp(2.5rem, 5vw, 5rem);
   margin-top: 2.2rem;
   overflow-wrap: anywhere;
 }
@@ -346,6 +348,17 @@
 
 .detail input {
   margin-top: 1rem;
+}
+
+@media (width <= 58rem) {
+  .detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .detail .badge-panel {
+    width: min(100%, 34rem);
+    justify-self: center;
+  }
 }
 
 @media (width <= 53rem) {

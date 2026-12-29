@@ -12,7 +12,7 @@ const assets = [
   { title: media.logo, file: 'author-mark-green', width: 574, height: 298, svg: '/images/author-mark-green.svg' },
   { title: media.sample, file: 'author-mark-qr', width: 888, height: 1074, svg: '/images/author-mark-qr.svg' },
   { title: pl.home, file: 'homepage', width: 640, height: 364 },
-  { title: media.record, file: 'registry-entry', width: 640, height: 532 },
+  { title: media.record, file: 'registry-entry', width: 640, height: 544 },
 ]
 
 const quote = useTemplateRef('quote')

@@ -226,6 +226,7 @@ export const privacyNotice = [
   {
     title: 'Przeglądarka i automatyzacja',
     paragraphs: [
+      'Znak osadzony na stronie twórcy jest serwowany z domeny znakautora.pl — zliczamy wyłącznie jego wyświetlenia, anonimowo, bez ciasteczek śledzących i bez zapisywania adresów IP odwiedzających w liczniku.',
       'Szkic nowej deklaracji, w tym e-mail, wybory i zaznaczenia zgód, zapisujemy w pamięci sesji tej karty przeglądarki. Szkic można wyczyścić. Jest usuwany po udanym wysłaniu formularza lub zamknięciu karty. Serwis nie wykorzystuje reklamowych ani analitycznych plików cookie. Dostęp do edycji działa w pamięci otwartej karty. Nie zapisujemy prywatnych kluczy w pamięci trwałej przeglądarki. Dostawca infrastruktury może stosować mechanizmy techniczne niezbędne do bezpieczeństwa usługi.',
       'System automatycznie sprawdza ważność linków i limity wysyłki. Nie profilujemy użytkowników i nie podejmujemy wyłącznie automatycznych decyzji wywołujących skutki prawne lub podobnie istotnie na nich wpływających.',
     ],
