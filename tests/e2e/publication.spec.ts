@@ -703,6 +703,25 @@ test('links to voluntary support without loading BuyCoffee on the site', async (
   await expect(page.locator('main a[href*="buycoffee.to"]')).toHaveCount(0)
 })
 
+test('links the footer QR to the same project declaration it encodes', async ({ page }) => {
+  await page.goto('/')
+  const qr = page.locator('footer').getByRole('link', { name: /Kod QR/ })
+  const path = '/d/ZA-7B2D65193456'
+  await expect(qr).toHaveAttribute('href', path)
+  await qr.scrollIntoViewIfNeeded()
+  await qr.locator('img').evaluate((image: HTMLImageElement) => image.decode())
+  const { data, width, height } = PNG.sync.read(await qr.screenshot())
+  expect(height / width).toBeCloseTo(1074 / 888, 1)
+  expect(jsQR(new Uint8ClampedArray(data), width, height)?.data).toBe('https://znakautora.pl' + path)
+
+  // Both the slogan and the address must be visible below the QR matrix.
+  for (const row of [37.5, 41]) {
+    const y = Math.round(height * row / 44.75)
+    const ink = data.subarray(y * width * 4, (y + 1) * width * 4)
+    expect(ink.filter((value, i) => i % 4 === 0 && value < 200).length).toBeGreaterThan(width * .1)
+  }
+})
+
 test('opens the media page from the footer and copies only the two quoted paragraphs', async ({ page, context, baseURL }) => {
   await context.grantPermissions(['clipboard-write', 'clipboard-read'], { origin: baseURL })
   await page.goto('/')

@@ -93,6 +93,7 @@ function polishContent() {
     close: 'Zamknij menu',
     skip: 'Przejdź do treści',
     project: 'Projekt',
+    projectQr: 'Kod QR do deklaracji projektu Znak Autora',
     support: {
       footer: 'Wesprzyj projekt na BuyCoffee',
       postscript: 'PS Chcesz wesprzeć Znak Autora?',

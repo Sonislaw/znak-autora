@@ -4,7 +4,7 @@ const publicPages: Record<string, string> = {
   '/o-projekcie': '2026-12-28',
   '/deklaracja': '2026-12-29',
   '/rejestr': '2026-12-27',
-  '/dla-mediow': '2026-12-28',
+  '/dla-mediow': '2026-12-29',
   '/materialy': '2026-12-28',
   '/partnerzy': '2026-12-28',
   '/regulamin': '2026-12-27',

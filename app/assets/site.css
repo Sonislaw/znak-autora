@@ -480,9 +480,21 @@ footer {
   padding-block: 4rem;
 }
 
+.footer-identity {
+  display: flex;
+  align-items: center;
+  gap: clamp(.85rem, 2vw, 1.5rem);
+}
+
+.footer-qr {
+  flex: none;
+  width: clamp(7.5rem, 14vw, 10rem);
+}
+
 .footer-motto {
-  margin-top: 1.2rem;
+  margin-top: .75rem;
   font: italic 500 1.5rem / 1.2 var(--display);
+  text-wrap: balance;
 }
 
 .footer-grid .footer-support {
@@ -674,6 +686,18 @@ footer {
     padding-block: 3rem;
     gap: 2rem .85rem;
     font-size: .9rem;
+  }
+
+  .footer-qr {
+    width: min(7.5rem, 31vw);
+  }
+
+  .footer-identity .brand {
+    font-size: clamp(1.3rem, 7vw, 1.55rem);
+  }
+
+  .footer-motto {
+    font-size: 1.3rem;
   }
 
   .footer-links h2 {

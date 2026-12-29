@@ -100,11 +100,18 @@ useSeoMeta({
     <div class="wrap">
       <div class="footer-grid">
         <div>
-          <NuxtLink class="brand" to="/">
-            <img src="/images/author-mark-white.svg" width="50" height="26" alt="">
-            {{ pl.name }}
-          </NuxtLink>
-          <p class="footer-motto">{{ pl.title }}</p>
+          <div class="footer-identity">
+            <NuxtLink class="footer-qr" to="/d/ZA-7B2D65193456" no-prefetch>
+              <img src="/images/author-mark-qr.svg" width="888" height="1074" loading="lazy" :alt="pl.projectQr">
+            </NuxtLink>
+            <div>
+              <NuxtLink class="brand" to="/">
+                <img src="/images/author-mark-white.svg" width="50" height="26" alt="">
+                {{ pl.name }}
+              </NuxtLink>
+              <p class="footer-motto">{{ pl.title }}</p>
+            </div>
+          </div>
           <SupportLink class="footer-support" :label="pl.support.footer" />
         </div>
         <div class="footer-links">
