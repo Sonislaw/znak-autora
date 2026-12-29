@@ -40,6 +40,7 @@ usePublicPage({
             </figcaption>
           </figure>
         </div>
+        <PhotoInvitation v-bind="t.photo" />
       </div>
     </section>
 

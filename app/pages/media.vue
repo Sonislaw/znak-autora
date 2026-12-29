@@ -93,6 +93,11 @@ async function copyText() {
           <ol>
             <li v-for="step in media.steps" :key="step">{{ step }}</li>
           </ol>
+          <p>
+            {{ media.photoIntro }}
+            <NuxtLink class="text-link" to="/narzedzie">{{ media.photoLink }}</NuxtLink>
+            {{ media.photoEnd }}
+          </p>
           <p>{{ media.free }}</p>
         </div>
       </section>

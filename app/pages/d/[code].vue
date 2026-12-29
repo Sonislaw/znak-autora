@@ -65,7 +65,10 @@ async function copyLink() {
     <NuxtLink class="text-link" to="/rejestr">{{ pl.entry.back }}</NuxtLink>
     <div v-if="entry" class="with-aside detail">
       <article>
-        <p v-if="showSuccess" class="success" role="status">{{ pl.form.saved }}</p>
+        <div v-if="showSuccess" class="success">
+          <p role="status">{{ pl.form.saved }}</p>
+          <PhotoInvitation :text="pl.entry.photoPrompt" :code="entry.code" />
+        </div>
         <p v-if="showUpdated" class="success" role="status">{{ pl.owner.updated }}</p>
         <p class="eyebrow">{{ pl.entry.heading }}</p>
         <h1>{{ entry.title }}</h1>

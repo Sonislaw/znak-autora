@@ -35,6 +35,7 @@ usePublicPage({ path: '/', title: pl.seo.home, description: pl.description })
             <p>{{ step.text }}</p>
           </article>
         </div>
+        <PhotoInvitation v-bind="home.photo" />
       </div>
     </section>
     <section class="wrap section split">

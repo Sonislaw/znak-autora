@@ -23,6 +23,16 @@ test('places a verified mark on a local photo and prevents stale or inactive exp
   await page.goto(verify)
   await expect(page).toHaveURL(baseURL + '/d/' + code)
   const tool = '/narzedzie?kod=' + code
+  const invitation = page.locator('.success .photo-invitation')
+  await expect(invitation).toContainText('Zdjęcie nie opuszcza Twojego urządzenia')
+  const start = invitation.getByRole('link', { name: 'Umieść znak na zdjęciu' })
+  await expect(start).toHaveAttribute('href', tool)
+  await start.click()
+  await expect(page).toHaveURL(baseURL + tool)
+  await expect(page.locator('#photo-code')).toHaveValue(code)
+  await expect(page.locator('.confirmed')).toContainText('The orchard')
+  await page.goto('/d/' + code)
+  await expect(page.locator('main .photo-invitation')).toHaveCount(0)
   await expect(page.locator('footer a[href^="/narzedzie"]')).toHaveAttribute('href', tool)
   await page.locator('.badge-panel .photo-link').click()
   await expect(page).toHaveURL(baseURL + tool)
@@ -130,6 +140,31 @@ test('places a verified mark on a local photo and prevents stale or inactive exp
   await expect(download).toBeDisabled()
   await expect(page.locator('.tip')).toHaveCount(0)
   expect(requests).toEqual([])
+})
+
+test('links to the photo tool from the public guides and Instagram FAQ', async ({ page, baseURL }) => {
+  for (const [path, selector] of [
+    ['/', '.columns + .photo-invitation'],
+    ['/materialy', '.social + .photo-invitation'],
+    ['/dla-mediow', '.media-row ol + p'],
+    ['/o-projekcie', '.about-intro'],
+    ['/o-projekcie#pytania', '#pytania details:last-of-type'],
+  ] as const) {
+    await page.goto(path)
+    const section = page.locator('main ' + selector)
+    if (path.endsWith('#pytania')) {
+      const question = section.locator('summary')
+      await expect(question).toHaveText('Jak umieścić znak na zdjęciu na Instagramie?')
+      await question.click()
+    }
+    const link = section.locator('a[href="/narzedzie"]')
+    await expect(link).toBeVisible()
+    await expect(section).toContainText(/urządzeni[au]/)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await link.click()
+    await expect(page).toHaveURL(baseURL + '/narzedzie')
+    await expect(page.locator('#photo-code')).toHaveValue('')
+  }
 })
 
 test('retains the selection until the gallery read finishes and falls back when bitmap decoding fails', async ({ page }) => {

@@ -14,6 +14,11 @@ usePublicPage({ path: '/o-projekcie', title: mission.title, description: mission
         <h1>{{ mission.title }}</h1>
         <p class="lead">{{ mission.lead }}</p>
         <p class="lead">{{ mission.body }}</p>
+        <p class="lead">
+          {{ mission.photoIntro }}
+          <NuxtLink class="text-link" to="/narzedzie">{{ mission.photoLink }}</NuxtLink>
+          {{ mission.photoEnd }}
+        </p>
       </div>
       <AuthorIllustration />
     </section>
@@ -44,6 +49,14 @@ usePublicPage({ path: '/o-projekcie', title: mission.title, description: mission
       <details v-for="[question, answer] in mission.questions" :key="question">
         <summary>{{ question }} <UIcon name="i-lucide-plus" /></summary>
         <p>{{ answer }}</p>
+      </details>
+      <details>
+        <summary>{{ mission.instagram.question }} <UIcon name="i-lucide-plus" /></summary>
+        <p>
+          {{ mission.instagram.start }}
+          „<NuxtLink class="text-link" to="/narzedzie">{{ pl.photo.title }}</NuxtLink>”.
+          {{ mission.instagram.steps }} {{ pl.photo.privacy }}.
+        </p>
       </details>
       <NuxtLink class="button" to="/deklaracja">{{ pl.declare }}</NuxtLink>
     </section>
