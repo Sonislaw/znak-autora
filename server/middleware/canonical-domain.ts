@@ -21,7 +21,7 @@ export default defineEventHandler((event) => {
   if (request.hostname !== previousHost && request.host !== site.host && request.host !== 'www.' + site.host) return
 
   let path = request.pathname
-  if (/^\/(?:admin|o-projekcie|rejestr|deklaracja|dla-mediow|materialy|partnerzy|regulamin|polityka-prywatnosci)\/*$/i.test(path)) {
+  if (/^\/(?:admin|o-projekcie|rejestr|deklaracja|narzedzie|dla-mediow|materialy|partnerzy|regulamin|polityka-prywatnosci)\/*$/i.test(path)) {
     path = path.toLowerCase().replace(/\/+$/, '')
   }
   const entry = path.match(/^\/d\/(ZA-[A-F0-9]{12})\/*$/i)

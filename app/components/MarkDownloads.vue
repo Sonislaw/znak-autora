@@ -42,6 +42,9 @@ async function copyCode() {
       <a class="button compact secondary" :href="source" :download="code + '.svg'">{{ t.download }} SVG</a>
       <a class="button compact secondary" :href="source + '?format=png'" :download="code + '.png'">{{ t.download }} PNG</a>
     </div>
+    <NuxtLink class="text-link photo-link" :to="{ path: '/narzedzie', query: { kod: code } }">
+      <UIcon name="i-lucide-image-plus" aria-hidden="true" /> {{ pl.photo.title }}
+    </NuxtLink>
     <h2 id="embed-title">{{ t.badge }}</h2>
     <p class="instruction">{{ t.embedHelp }}</p>
     <div class="preview-row">
@@ -148,9 +151,23 @@ async function copyCode() {
 
 .downloads {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+}
+
+.photo-link {
+  width: 100%;
+  font-weight: 600;
+  color: var(--pine);
   padding-bottom: 1.5rem;
   margin-bottom: .6rem;
   border-bottom: 1px solid var(--line);
+}
+
+.photo-link .iconify {
+  margin-right: .25rem;
+}
+
+#embed-title {
+  scroll-margin-top: 1.5rem;
 }
 
 .downloads .button {

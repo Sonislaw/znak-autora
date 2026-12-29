@@ -127,6 +127,7 @@ useSeoMeta({
         <div class="footer-links">
           <h2>{{ pl.forAuthors }}</h2>
           <NuxtLink to="/deklaracja">{{ pl.declare }}</NuxtLink>
+          <NuxtLink :to="{ path: '/narzedzie', query: { kod: route.params.code } }">{{ pl.photo.title }}</NuxtLink>
           <NuxtLink to="/o-projekcie#pytania">{{ pl.faq }}</NuxtLink>
           <NuxtLink :to="{ path: '/zglos-naruszenie', query: { kod: route.params.code } }">{{ pl.legal.report }}</NuxtLink>
           <a :href="'mailto:' + pl.contactEmail">{{ pl.contactEmail }}</a>

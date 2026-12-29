@@ -82,6 +82,9 @@ async function mailbox(request: APIRequestContext, email: string, count = 1) {
 
 test('keeps the protocol visible while typing, pasting and clearing an optional work URL', async ({ page }) => {
   await page.goto('/deklaracja')
+  // Wait for the client-only editor above the URL field to finish shifting the layout.
+  await expect(page.locator('#description')).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
   const prefix = page.locator('#link-prefix')
   const address = page.locator('#link')
   await expect(prefix).toHaveText('https://')
@@ -971,6 +974,15 @@ test('secures the operator dashboard and moderates a declaration without losing 
   expect((await inactivePng.body()).equals(await png.body())).toBe(false)
   for (const url of ['/d/' + code, '/api/registry/' + code, '/api/marks/' + code, '/og/' + code + '/image.png']) {
     expect((await request.get(url)).status()).toBe(404)
+  }
+  const tool = await page.context().newPage()
+  try {
+    await tool.goto('/narzedzie?kod=' + code)
+    await tool.locator('input[type="file"]').setInputFiles('public/images/author-social.jpg')
+    await expect(tool.locator('#code-feedback')).toContainText('Nie znaleźliśmy aktywnej deklaracji')
+    await expect(tool.locator('.download-photo')).toBeDisabled()
+  } finally {
+    await tool.close()
   }
   expect(await (await request.get('/sitemap.xml')).text()).not.toContain(code)
   const owner = await request.post('/api/ownership', { headers, data: { action: 'open', token: edit } })
