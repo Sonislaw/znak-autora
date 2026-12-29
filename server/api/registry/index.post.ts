@@ -1,9 +1,10 @@
+import { matchesDescription } from '#shared/description'
 import { z } from 'zod'
 
-const submission = declarationSchema.extend({ requestId: z.uuid() })
+const submission = declarationSchema.extend({ requestId: z.uuid() }).refine(matchesDescription)
 
 export default defineEventHandler(async (event) => {
-  const form = await privateInput(event, submission)
+  const form = await privateInput(event, submission, 'mail', declarationBodyLimit)
   const seed = newToken()
   const { verify, edit } = publicationLinks(event, seed)
   const result = await registryRpc<{ code: string, send: boolean }>(event, 'za_submit', {

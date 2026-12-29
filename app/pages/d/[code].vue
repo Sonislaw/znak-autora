@@ -75,7 +75,7 @@ async function copyLink() {
           <div><dt>{{ pl.entry.date }}</dt><dd>{{ formattedDate(entry.published_at) }}</dd></div>
           <div><dt>{{ pl.entry.code }}</dt><dd>{{ entry.code }}</dd></div>
         </dl>
-        <p v-if="entry.description" class="description">{{ entry.description }}</p>
+        <WorkDescription v-if="entry.description" class="description" :text="entry.description" :doc="entry.descriptionDoc" />
         <a v-if="entry.link" :href="entry.link" class="text-link" rel="noopener noreferrer nofollow ugc" target="_blank">
           {{ pl.entry.viewWork }} <UIcon name="i-lucide-external-link" />
         </a>

@@ -1,5 +1,6 @@
 import type { H3Event } from 'h3'
 import { z } from 'zod'
+import { cleanDocument } from '#shared/description'
 import { categories, descriptionLimit, isValidWorkLink, methods, termsVersion } from '#shared/registry'
 import type { RegistryResults } from '#shared/registry'
 
@@ -12,6 +13,12 @@ export const declarationSchema = z.strictObject({
   title: z.string().trim().min(1).max(180),
   category: z.enum(categories),
   description: z.string().trim().max(descriptionLimit).default(''),
+  descriptionDoc: z.unknown().transform((input, ctx) => {
+    const doc = cleanDocument(input)
+    if (doc) return doc
+    ctx.addIssue({ code: 'custom', message: 'Invalid description document' })
+    return z.NEVER
+  }).optional(),
   link: webLink.default(''),
   method: z.enum(methods),
   consent: z.literal(true),

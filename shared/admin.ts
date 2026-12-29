@@ -18,7 +18,7 @@ export interface AdminListing {
   total: number
 }
 
-export type AdminFields = Pick<Declaration, 'author' | 'title' | 'category' | 'link' | 'description' | 'method'>
+export type AdminFields = Pick<Declaration, 'author' | 'title' | 'category' | 'link' | 'description' | 'descriptionDoc' | 'method'>
 
 export interface AdminEntry extends AdminRow, AdminFields {
   revision: number

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { AdminEntry, AdminFields } from '#shared/admin'
-import { categories, descriptionLimit, formattedDate, isValidWorkLink, methods, pageSize } from '#shared/registry'
+import { categories, formattedDate, isValidWorkLink, methods, pageSize } from '#shared/registry'
 
 const props = defineProps<{ entry: AdminEntry, busy: boolean, reportPage: number }>()
 const emit = defineEmits<{
@@ -17,8 +17,8 @@ const reportPages = computed(() => Math.ceil(props.entry.reportCount / pageSize)
 const linkValid = computed(() => !draft.value || isValidWorkLink(draft.value.link))
 
 function edit() {
-  const { title, author, category, method, description, link } = props.entry
-  draft.value = { title, author, category, method, description, link }
+  const { title, author, category, method, description, descriptionDoc, link } = props.entry
+  draft.value = { title, author, category, method, description, descriptionDoc, link }
   editing.value = true
 }
 
@@ -69,9 +69,11 @@ function remove() {
                   <UIcon name="i-lucide-chevron-down" />
                 </div>
               </div>
-              <div class="field">
-                <label for="entry-description">{{ t.description }}</label>
-                <textarea id="entry-description" v-model="draft.description" rows="7" :maxlength="descriptionLimit" />
+              <div class="field description-field">
+                <LazyDescriptionEditor
+                  v-model="draft.description" v-model:doc="draft.descriptionDoc"
+                  field-id="entry-description" :label="t.description" :disabled="busy"
+                />
               </div>
               <div class="field">
                 <label for="entry-link">{{ pl.form.link }}</label>
@@ -90,7 +92,11 @@ function remove() {
               <dt>{{ pl.form.category }}</dt><dd>{{ pl.fields[entry.category] }}</dd>
               <dt>{{ t.markViews }}</dt><dd class="mark-views">{{ entry.mark_views }}</dd>
               <dt>{{ t.method }}</dt><dd>{{ pl.methods[entry.method].title }}</dd>
-              <dt>{{ t.description }}</dt><dd class="prose">{{ entry.description || t.noDescription }}</dd>
+              <dt>{{ t.description }}</dt>
+              <dd>
+                <WorkDescription v-if="entry.description" :text="entry.description" :doc="entry.descriptionDoc" />
+                <template v-else>{{ t.noDescription }}</template>
+              </dd>
               <template v-if="entry.link">
                 <dt>{{ pl.form.link }}</dt>
                 <dd><a class="text-link" :href="entry.link" target="_blank" rel="noopener noreferrer nofollow">{{ entry.link }}</a></dd>

@@ -112,7 +112,7 @@ async function publish(fields: DeclarationInput & { email: string }) {
         <p class="entry-category">{{ pl.fields[preview.category as Category] }}</p>
         <h2>{{ preview.title }}</h2>
         <p class="byline">{{ preview.author }}</p>
-        <p v-if="preview.description" class="preview-description">{{ preview.description }}</p>
+        <WorkDescription v-if="preview.description" class="preview-description" :text="preview.description" :doc="preview.descriptionDoc" />
         <p v-if="preview.link" class="fine">{{ preview.link }}</p>
         <h3>{{ pl.methods[preview.method as Method].title }}</h3>
         <p class="fine">{{ owner.previewNote }}</p>

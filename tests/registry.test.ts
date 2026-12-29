@@ -215,6 +215,25 @@ it('allows a full story and enforces the description limit on publication and ed
   await expect(submit(other)).rejects.toMatchObject({ code: 'PT422' })
 })
 
+it('keeps formatting private until publication and supports removing it without rewriting text', async () => {
+  const data = example()
+  data.form.description = 'Artist notes'
+  const descriptionDoc = { type: 'doc', content: [{ type: 'paragraph', content: [
+    { type: 'text', text: data.form.description, marks: [{ type: 'bold' }] },
+  ] }] }
+  const formatted = { ...data, form: { ...data.form, descriptionDoc } }
+  const code = await submit(formatted)
+  expect((await search(code)).items).toHaveLength(0)
+  await expect(submit(data)).rejects.toMatchObject({ code: 'PT409' })
+  await rpc('confirm', { digest: data.verify, purpose: 'activate' })
+  expect((await search(code)).items[0]).toMatchObject({ descriptionDoc })
+  expect(await rpc('open', { digest: data.edit })).toMatchObject({ descriptionDoc })
+  const { email, requestId, ...form } = data.form
+  await rpc('save', { digest: data.edit, form })
+  expect((await search(code)).items[0]).not.toHaveProperty('descriptionDoc')
+  expect((await search(code)).items[0]).toMatchObject({ description: data.form.description })
+})
+
 it('resends only a pending declaration to its original address with the original expiry and links', async () => {
   const data = example()
   const code = await submit(data)

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { categories, descriptionLimit, isValidWorkLink, methods, termsVersion } from '#shared/registry'
+import { categories, isValidWorkLink, methods, termsVersion } from '#shared/registry'
 import type { DeclarationFields, DeclarationInput } from '#shared/registry'
 
 const props = defineProps<{ initial?: DeclarationFields, submitted?: boolean, publishing: boolean, error: string }>()
@@ -14,6 +14,7 @@ const fields = reactive({
   title: props.initial?.title ?? '',
   category: props.initial?.category ?? '',
   description: props.initial?.description ?? '',
+  descriptionDoc: props.initial?.descriptionDoc,
   link: props.initial?.link ?? '',
   method: props.initial?.method ?? '',
   email: '',
@@ -42,8 +43,12 @@ watchEffect(() => {
   linkInput.value?.setCustomValidity(valid ? '' : form.invalidLink)
 })
 
+const editorRevision = ref(0)
 function resetForm() {
-  if (window.confirm(form.confirmClear)) clearDraft()
+  if (!window.confirm(form.confirmClear)) return
+  clearDraft()
+  // Clearing a private draft should also clear Tiptap's undo history.
+  editorRevision.value++
 }
 
 function submit() {
@@ -86,10 +91,11 @@ function submit() {
           <UIcon name="i-lucide-chevron-down" />
         </div>
       </div>
-      <div class="field">
-        <label for="description">{{ form.description }} <span>({{ form.optional }})</span></label>
-        <textarea id="description" v-model="fields.description" name="description" :placeholder="form.hint" :maxlength="descriptionLimit" rows="7" aria-describedby="description-count" />
-        <small id="description-count" class="character-count">{{ fields.description.length }} / {{ descriptionLimit }} {{ form.characters }}</small>
+      <div class="field description-field">
+        <LazyDescriptionEditor
+          :key="editorRevision" v-model="fields.description" v-model:doc="fields.descriptionDoc"
+          field-id="description" :label="form.description" :disabled="publishing" optional
+        />
       </div>
       <div class="field">
         <label id="link-label" for="link">{{ form.link }} <span>({{ form.optional }})</span></label>

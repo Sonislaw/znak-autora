@@ -1,3 +1,5 @@
+import type { DescriptionDoc } from './description'
+
 // All category selectors, public labels and examples follow this order.
 export const categoryLabels = {
   literatura: 'Literatura',
@@ -47,6 +49,7 @@ export interface Declaration {
   title: string
   category: Category
   description: string
+  descriptionDoc?: DescriptionDoc
   link: string
   method: Method
   code: string
@@ -64,7 +67,7 @@ export function formattedDate(iso: string) {
 
 export const termsVersion = '2026-12-25'
 export type EditableDeclaration = Omit<Declaration, 'published_at'>
-export type DeclarationFields = Record<'author' | 'title' | 'category' | 'description' | 'link' | 'method', string>
+export type DeclarationFields = Record<'author' | 'title' | 'category' | 'description' | 'link' | 'method', string> & Pick<Declaration, 'descriptionDoc'>
 export type DeclarationInput = DeclarationFields & { consent: boolean, termsAccepted: boolean, termsVersion: string }
 
 const exampleByCategory = {

@@ -1,3 +1,4 @@
+import { matchesDescription } from '#shared/description'
 import { z } from 'zod'
 import { adminFilters } from '#shared/admin'
 import { partnerLink } from '#shared/partners'
@@ -6,7 +7,7 @@ import { categories } from '#shared/registry'
 const code = z.string().regex(codePattern)
 const page = z.number().int().min(1).max(1000000).default(1)
 const target = { code, revision: z.number().int().positive() }
-const fields = declarationSchema.omit({ email: true, consent: true, termsAccepted: true, termsVersion: true })
+const fields = declarationSchema.omit({ email: true, consent: true, termsAccepted: true, termsVersion: true }).refine(matchesDescription)
 const partnerTarget = { id: z.uuid(), revision: target.revision }
 const partnerForm = z.strictObject({
   name: z.string().trim().min(1).max(160).regex(/^[^\r\n]+$/),
@@ -42,7 +43,7 @@ function answerDigest(challenge: string, otp: string) {
 }
 
 export default defineEventHandler(async (event) => {
-  const input = await privateInput(event, actions)
+  const input = await privateInput(event, actions, 'mail', declarationBodyLimit)
   const site = new URL(useRuntimeConfig(event).public.siteUrl)
   if (getHeader(event, 'origin') !== site.origin) {
     throw createError({ statusCode: 403, statusMessage: 'Invalid origin' })

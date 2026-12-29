@@ -1,6 +1,9 @@
 import { createHash, createHmac, randomBytes } from 'node:crypto'
 import type { H3Event } from 'h3'
 import { z } from 'zod'
+import { documentByteLimit } from '#shared/description'
+
+export const declarationBodyLimit = 24576 + documentByteLimit
 
 export function newToken() {
   return randomBytes(32).toString('hex')
@@ -22,7 +25,7 @@ export function tokenDigest(value: string) {
   return createHash('sha256').update(value).digest('hex')
 }
 
-export async function privateInput<T>(event: H3Event, schema: z.ZodType<T>, scope = 'mail') {
+export async function privateInput<T>(event: H3Event, schema: z.ZodType<T>, scope = 'mail', maxBytes = 24576) {
   setHeader(event, 'Cache-Control', 'private, no-store')
   const origin = getHeader(event, 'origin')
   const request = event.context.cloudflare?.url ?? getRequestURL(event)
@@ -33,9 +36,9 @@ export async function privateInput<T>(event: H3Event, schema: z.ZodType<T>, scop
     throw createError({ statusCode: 415, statusMessage: 'Expected JSON' })
   }
   const tooLarge = () => createError({ statusCode: 413, statusMessage: 'Payload too large' })
-  if (Number(getHeader(event, 'content-length')) > 24576) throw tooLarge()
+  if (Number(getHeader(event, 'content-length')) > maxBytes) throw tooLarge()
   const raw = await readRawBody(event, false)
-  if (!raw || raw.length > 24576) throw tooLarge()
+  if (!raw || raw.length > maxBytes) throw tooLarge()
   let input
   try { input = JSON.parse(raw.toString('utf8')) } catch {
     throw createError({ statusCode: 400, statusMessage: 'Invalid JSON' })

@@ -1,3 +1,4 @@
+import { cleanDocument, matchesDescription } from '#shared/description'
 import { categories, methods, termsVersion } from '#shared/registry'
 import type { DeclarationInput } from '#shared/registry'
 
@@ -26,6 +27,10 @@ export function useDeclarationDraft(fields: Draft, enabled: () => boolean) {
         const data = JSON.parse(saved)
         for (const key of stringFields) {
           if (typeof data?.[key] === 'string') fields[key] = data[key]
+        }
+        const descriptionDoc = cleanDocument(data?.descriptionDoc)
+        if (descriptionDoc && matchesDescription({ description: fields.description, descriptionDoc })) {
+          fields.descriptionDoc = descriptionDoc
         }
         if (!categories.some(category => category === fields.category)) fields.category = ''
         if (!methods.some(method => method === fields.method)) fields.method = ''
@@ -56,6 +61,7 @@ export function useDeclarationDraft(fields: Draft, enabled: () => boolean) {
 
   function clearDraft() {
     for (const key of stringFields) fields[key] = ''
+    fields.descriptionDoc = undefined
     fields.consent = fields.termsAccepted = false
   }
   return { hasDraft, persistent, clearDraft }

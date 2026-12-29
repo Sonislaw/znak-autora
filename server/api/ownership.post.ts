@@ -1,3 +1,4 @@
+import { matchesDescription } from '#shared/description'
 import { z } from 'zod'
 import type { EditableDeclaration } from '#shared/registry'
 
@@ -6,12 +7,12 @@ const code = z.string().trim().toUpperCase().regex(codePattern)
 const actions = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('confirm'), purpose: z.literal('activate'), token }),
   z.strictObject({ action: z.literal('open'), token }),
-  z.strictObject({ action: z.literal('save'), token, form: declarationSchema.omit({ email: true }) }),
+  z.strictObject({ action: z.literal('save'), token, form: declarationSchema.omit({ email: true }).refine(matchesDescription) }),
   z.strictObject({ action: z.literal('delete'), token, code }),
 ])
 
 export default defineEventHandler(async (event) => {
-  const input = await privateInput(event, actions)
+  const input = await privateInput(event, actions, 'mail', declarationBodyLimit)
   const digest = tokenDigest(input.token)
   if (input.action === 'confirm') {
     return registryRpc<{ code: string }>(event, 'za_confirm', { digest, purpose: input.purpose })
