@@ -330,6 +330,9 @@ function polishContent() {
     },
     entry: {
       heading: 'Deklaracja twórcy',
+      invitationTitle: 'Ty też tworzysz?',
+      invitation: 'Złóż własną deklarację i pokaż, że za Twoim dziełem stoi człowiek. Zrobisz to w kilka minut, bezpłatnie i bez zakładania konta.',
+      learnMore: 'Zobacz, jak to działa',
       date: 'Data publikacji', code: 'Kod deklaracji', viewWork: 'Zobacz dzieło',
       statement: 'Za treść oświadczenia odpowiada osoba składająca deklarację.',
       missing: 'Nie znaleziono deklaracji', unavailable: 'Nie udało się pobrać deklaracji',

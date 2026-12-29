@@ -184,6 +184,12 @@ test('publish and edit with the original email only, without public access reque
     await external.locator('img').click()
     await expect(external).toHaveURL(entryUrl)
     await expect(external.locator('h1')).toHaveText(title)
+    const invitation = external.getByRole('region', { name: 'Ty też tworzysz?' })
+    await expect(invitation).toBeVisible()
+    await expect(invitation.getByRole('link', { name: 'Zobacz, jak to działa' })).toHaveAttribute('href', '/o-projekcie')
+    await invitation.getByRole('link', { name: 'Złóż deklarację' }).click()
+    await expect(external).toHaveURL(baseURL + '/deklaracja')
+    await expect(external.locator('#author')).toBeVisible()
   } finally {
     await external.close()
   }
@@ -388,6 +394,7 @@ test('loads the main navigation, FAQ and a genuine 404 at mobile and desktop wid
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   const response = await page.goto('/d/ZA-000000000000')
   expect(response?.status()).toBe(404)
+  await expect(page.getByRole('region', { name: 'Ty też tworzysz?' })).toHaveCount(0)
 })
 
 test('protects private requests and handles a failed mail provider', async ({ request, baseURL }, testInfo) => {

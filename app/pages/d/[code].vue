@@ -99,5 +99,65 @@ async function copyLink() {
       <h1>{{ missing ? pl.entry.missing : pl.entry.unavailable }}</h1>
       <button v-if="!missing" class="button" type="button" @click="refresh()">{{ pl.listing.retry }}</button>
     </div>
+    <section v-if="entry" class="creator-invitation" aria-labelledby="invitation-heading">
+      <div>
+        <h2 id="invitation-heading">{{ pl.entry.invitationTitle }}</h2>
+        <p>{{ pl.entry.invitation }}</p>
+      </div>
+      <div class="invitation-links">
+        <NuxtLink class="button" to="/deklaracja">{{ pl.declare }}</NuxtLink>
+        <NuxtLink class="text-link" to="/o-projekcie">{{ pl.entry.learnMore }}</NuxtLink>
+      </div>
+    </section>
   </div>
 </template>
+
+<style scoped>
+.creator-invitation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-top: clamp(3rem, 5vw, 4.5rem);
+  border-top: 1px solid var(--line);
+  padding-top: 2.5rem;
+}
+
+.creator-invitation h2 {
+  font-size: clamp(2rem, 3vw, 2.375rem);
+}
+
+.creator-invitation p {
+  margin-top: .75rem;
+  max-width: 35rem;
+  text-wrap: balance;
+}
+
+.invitation-links {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 1.5rem;
+}
+
+.invitation-links .text-link {
+  font-size: .9375rem;
+  padding-block: .625rem;
+}
+
+@media (width <= 58rem) {
+  .creator-invitation {
+    flex-direction: column;
+    text-align: center;
+    border: 0;
+    padding-top: 0;
+  }
+}
+
+@media (width <= 27rem) {
+  .invitation-links {
+    flex-direction: column;
+    gap: .5rem;
+  }
+}
+</style>
