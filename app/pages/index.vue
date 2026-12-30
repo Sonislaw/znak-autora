@@ -44,6 +44,15 @@ usePublicPage({ path: '/', title: pl.seo.home, description: pl.description })
         <PhotoInvitation v-bind="home.photo" />
       </div>
     </section>
+    <section class="wrap section reasons" aria-labelledby="reasons-heading">
+      <h2 id="reasons-heading">{{ home.why }}</h2>
+      <div class="columns">
+        <article v-for="reason in home.reasons" :key="reason.title">
+          <h3>{{ reason.title }}</h3>
+          <p>{{ reason.text }}</p>
+        </article>
+      </div>
+    </section>
     <section class="wrap section split">
       <div>
         <p class="eyebrow">{{ home.process }}</p>
@@ -71,3 +80,9 @@ usePublicPage({ path: '/', title: pl.seo.home, description: pl.description })
     </section>
   </div>
 </template>
+
+<style scoped>
+.reasons {
+  border-bottom: 1px solid var(--line);
+}
+</style>

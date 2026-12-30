@@ -1,11 +1,11 @@
 // Dates of the last changes to the public pages, independent of request and build time.
 const publicPages: Record<string, string> = {
-  '/': '2026-12-29',
-  '/o-projekcie': '2026-12-29',
-  '/deklaracja': '2026-12-29',
+  '/': '2026-12-30',
+  '/o-projekcie': '2026-12-30',
+  '/deklaracja': '2026-12-30',
   '/narzedzie': '2026-12-29',
   '/rejestr': '2026-12-27',
-  '/dla-mediow': '2026-12-29',
+  '/dla-mediow': '2026-12-30',
   '/materialy': '2026-12-29',
   '/partnerzy': '2026-12-28',
   '/regulamin': '2026-12-27',
